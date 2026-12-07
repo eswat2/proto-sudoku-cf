@@ -133,7 +133,7 @@ The build needs the wasm target (`rustup target add wasm32-unknown-unknown`).
     silently. A full board isn't solved until Check finds every cell right.
   - The keypad lists the digits no peer holds, worked out when the cell is
     selected and not refreshed after an entry.
-  - A first visit shows an empty board; nothing is fetched until New Puzzle.
+  - Nothing is fetched until New Puzzle.
   - The fetch matches ky's: a 10s timeout across all tries, and two retries
     (300ms, then 600ms) on a network error or a retryable status.
 - Saved state keeps Stencil's keys and formats, so games carry over:
@@ -141,7 +141,7 @@ The build needs the wasm target (`rustup target add wasm32-unknown-unknown`).
   `::pick` (a cell index or `null`).
 - **One deliberate difference:** every entry is saved as it's made, so a
   reload keeps unchecked entries. Stencil saved `::inputs` only on Check.
-- **A second deliberate difference:** About and Architecture links sit in
+- **A second deliberate difference:** About, Architecture and eswat2.app links sit in
   the top-left corner, on the fingerprint's row (`.links`, `#4e5964`). The row
   sits 3px below the icon's top (`top:.1875rem`), so the capitals and
   underline centre on the fingerprint's ink (about 2-22px down its 24px box);
@@ -152,6 +152,10 @@ The build needs the wasm target (`rustup target add wasm32-unknown-unknown`).
   reserves, so the page stays 627px tall and still fits a phone without
   scrolling. Don't move them to a footer below the board: that pushes the
   game into scrolling.
+- **A third deliberate difference:** with no puzzle (first visit, loading or a
+  failed fetch) the board draws 81 blank cells, where Stencil left a bare
+  rectangle. The welcome line shows only then, not during play. `.alerts`
+  keeps a 44px `min-height` (one alert) so the page doesn't jump when it goes.
 - The toolbar's bottom-right label, where Stencil showed its Tailwind
   version, reads `id-<hash>`: the first 8 hex characters of a SHA-256 of
   the inline script, computed in the browser. It changes whenever the code

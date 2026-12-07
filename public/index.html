@@ -157,7 +157,7 @@ button{border-radius:.375rem;border:1px solid #4e5964;font-weight:700;margin-rig
 .check{background:#ffdc00}
 .del{background:#ff4136;color:#fff}
 .m{background:#4e5964;color:#fff}
-.alerts{display:flex;flex-direction:column}
+.alerts{display:flex;flex-direction:column;min-height:44px}
 .alert{margin-top:1.25rem;display:flex;height:24px;align-items:center}
 .icon{margin-right:.5rem}
 .spin{animation:spin 1s linear infinite}
@@ -169,7 +169,7 @@ button{border-radius:.375rem;border:1px solid #4e5964;font-weight:700;margin-rig
           connectedCallback() {
             if (this.shadowRoot) return
             const root = this.attachShadow({ mode: "open" })
-            root.innerHTML = `<style>${CSS}</style><div id="app"><nav class="links" aria-label="About this app"><a href="/about">About</a><span aria-hidden="true">·</span><a href="/architecture">Architecture</a></nav><a class="me" href="https://eswat2.dev" aria-label="eswat2" target="blank" title="eswat2">${FINGERPRINT}</a><h1>Sudoku</h1><div class="board"></div><div class="keys"></div><hr><div class="tools"></div><div class="alerts"></div></div>`
+            root.innerHTML = `<style>${CSS}</style><div id="app"><nav class="links" aria-label="About this app"><a href="/about">About</a><span aria-hidden="true">·</span><a href="/architecture">Architecture</a><span aria-hidden="true">·</span><a href="https://eswat2.app">eswat2.app</a></nav><a class="me" href="https://eswat2.dev" aria-label="eswat2" target="blank" title="eswat2">${FINGERPRINT}</a><h1>Sudoku</h1><div class="board"></div><div class="keys"></div><hr><div class="tools"></div><div class="alerts"></div></div>`
             this.board = root.querySelector(".board")
             this.keyRow = root.querySelector(".keys")
             this.tools = root.querySelector(".tools")
@@ -177,7 +177,7 @@ button{border-radius:.375rem;border:1px solid #4e5964;font-weight:700;margin-rig
             root.addEventListener("click", (e) => this.onClick(e))
 
             // Like Stencil, restore the last game but never fetch on load:
-            // a first visit shows an empty board until New Puzzle.
+            // a first visit shows a blank grid until New Puzzle.
             this.reset()
             const data = bag.get("data")
             if (data) {
@@ -306,7 +306,11 @@ button{border-radius:.375rem;border:1px solid #4e5964;font-weight:700;margin-rig
           render() {
             const { list, pick, locs, keys, solved, loading, error } = this
 
-            this.board.innerHTML = list
+            // With no puzzle (first visit, loading, error), draw a blank grid.
+            const cells = list.length
+              ? list
+              : Array.from({ length: 81 }, () => ({ key: ".", clue: false }))
+            this.board.innerHTML = cells
               .map((cell, i) => {
                 const state =
                   !solved && i === pick
@@ -348,7 +352,7 @@ button{border-radius:.375rem;border:1px solid #4e5964;font-weight:700;margin-rig
             const esc = (s) =>
               String(s).replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`)
             this.alerts.innerHTML =
-              (!loading && !error && !solved
+              (!loading && !error && !solved && !list.length
                 ? alert("Welcome, are you ready to play?...")
                 : "") +
               (loading ? alert("Loading...", SPINNER) : "") +
