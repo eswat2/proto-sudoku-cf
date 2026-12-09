@@ -474,6 +474,12 @@ h1 {
 .chip.tag { --h: var(--tag-tag-h); --s: var(--tag-tag-s); --l: var(--tag-tag-l); }
 .chip.inputs { --h: var(--tag-inputs-h); --s: var(--tag-inputs-s); --l: var(--tag-inputs-l); }
 
+/* a split with a data-flow arrow between its two columns */
+.split.flow {
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+}
+
 .data-flow {
   display: flex;
   align-items: center;
@@ -517,6 +523,9 @@ footer.note a { color: inherit; text-underline-offset: 3px; }
   .layer { grid-template-columns: 1fr; }
   .layer-rail { display: none; }
   .connector { margin-left: 0; padding-left: 0; }
+  /* stack the flow too, with its arrow pointing down */
+  .split.flow { grid-template-columns: 1fr; }
+  .data-flow-inner .arrow { transform: rotate(90deg); }
 }
 </style>
 <div class="page">
@@ -686,7 +695,7 @@ footer.note a { color: inherit; text-underline-offset: 3px; }
       <div class="layer-rail"><span>L5 · DATA</span></div>
       <div class="layer-body">
         <h2>No server storage — the puzzle lives in the browser</h2>
-        <div class="split" style="grid-template-columns: 1fr auto 1fr; align-items: center;">
+        <div class="split flow">
           <div class="split-col">
             <p class="col-label">/api/puzzle — response</p>
             <div class="chip-row">
