@@ -1,9 +1,9 @@
 // Regenerates the three walkthrough screenshots on /about
 // (public/images/about-{new,pick,solved}.webp) from a running local
-// `npx wrangler dev`. Drives headless Chrome over the DevTools protocol with
+// `npx wrangler@4 dev`. Drives headless Chrome over the DevTools protocol with
 // Node built-ins only (Node 22+), then converts with cwebp. Usage:
 //
-//   npx wrangler dev                           # in another terminal
+//   npx wrangler@4 dev                           # in another terminal
 //   node scripts/capture-about.mjs /tmp/shots
 //   for n in new pick solved; do
 //     cwebp -q 82 -resize 600 0 /tmp/shots/$n.png -o public/images/about-$n.webp

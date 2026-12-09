@@ -47,12 +47,12 @@ links in anything committed here: code, docs, commit messages.
 - `scripts/deploy.sh`: the only way to deploy (see below).
 - `scripts/update.sh`: the daily dependency update (see "Commands").
 - `scripts/capture-about.mjs`: regenerates the About page screenshots from a
-  running `npx wrangler dev`. Usage is in its header.
+  running `npx wrangler@4 dev`. Usage is in its header.
 
 ## Commands
 
 ```
-npx wrangler dev                    # local, on :8787
+npx wrangler@4 dev                  # local, on :8787
 bash scripts/deploy.sh --dry-run    # build and check, no upload
 bash scripts/deploy.sh              # deploy to production
 cargo bench                         # puzzle timings, natively
@@ -73,6 +73,8 @@ The build needs the wasm target (`rustup target add wasm32-unknown-unknown`).
 
 ## Deploying
 
+- Wrangler runs through `npx wrangler@4` (scripts use `npx --yes wrangler@4`), which tracks
+  the latest 4.x. Move to `@5` on purpose once it ships, after a `--dry-run`.
 - **Pushing does not deploy.** Workers Builds was tried and dropped: with no
   Rust cache, each push took 6-7 minutes. Deploys are local and take about
   10-30 seconds.
@@ -88,7 +90,7 @@ The build needs the wasm target (`rustup target add wasm32-unknown-unknown`).
   (`workers_dev: false`, `preview_urls: false`), as on the poker and retro
   apps.
 - `sudoku.eswat2.app` is a Workers Custom Domain set in `wrangler.jsonc`.
-  If it ever goes missing, `npx wrangler triggers deploy` re-attaches it
+  If it ever goes missing, `npx wrangler@4 triggers deploy` re-attaches it
   without redeploying code.
 
 ## Dependencies
@@ -161,7 +163,7 @@ The build needs the wasm target (`rustup target add wasm32-unknown-unknown`).
   the inline script, computed in the browser. It changes whenever the code
   does, so it shows which version a browser is running. Compare it with
   `scripts/build-id.sh`.
-- **Restart `npx wrangler dev` after editing anything in `public/`.**
+- **Restart `npx wrangler@4 dev` after editing anything in `public/`.**
   Wrangler 4.161 serves the edited file but keeps the ETag it computed at
   startup, so a browser that already has the page gets `304 Not Modified`
   and keeps running the old copy, even on a normal reload. If the id

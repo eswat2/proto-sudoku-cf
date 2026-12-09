@@ -32,4 +32,4 @@ MSG="$SHA $(git log -1 --format=%s)"
 echo "-- deploying $MSG"
 
 # wrangler runs the build from wrangler.jsonc (worker-build --release)
-npx wrangler deploy --message "${MSG:0:100}" "$@"
+npx --yes wrangler@4 deploy --message "${MSG:0:100}" "$@"

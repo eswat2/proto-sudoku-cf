@@ -85,7 +85,7 @@ trap 'echo "-- check failed: Cargo.lock left modified (git checkout Cargo.lock t
 # the wasm build, as deploy.sh --dry-run runs it.  deploy.sh itself
 # would refuse here (dirty tree), so call wrangler directly.
 say "wasm build (wrangler deploy --dry-run)"
-npx wrangler deploy --dry-run
+npx --yes wrangler@4 deploy --dry-run
 
 say "native build (cargo test, cargo bench --no-run)"
 cargo test
