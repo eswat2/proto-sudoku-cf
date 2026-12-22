@@ -1,0 +1,15 @@
+/* Self-hosted Archivo and DM Mono, the house-style faces. These are the latin
+   subsets Google Fonts serves for the house template's stylesheet URL, copied
+   here so the first paint doesn't wait on two cross-origin round trips
+   (fonts.googleapis.com, then fonts.gstatic.com). Both are SIL OFL; licences
+   are in /fonts. Archivo is one variable file (wght 400-700). */
+@font-face{font-family:'Archivo';font-style:normal;font-weight:400 700;font-display:swap;src:url('/fonts/archivo-latin-var.woff2') format('woff2')}
+@font-face{font-family:'DM Mono';font-style:normal;font-weight:400;font-display:swap;src:url('/fonts/dm-mono-latin-400.woff2') format('woff2')}
+@font-face{font-family:'DM Mono';font-style:normal;font-weight:500;font-display:swap;src:url('/fonts/dm-mono-latin-500.woff2') format('woff2')}
+/* Stand-ins drawn until the web fonts arrive: a local font scaled to the web
+   font's widths and line metrics, so the swap moves nothing. */
+@font-face{font-family:"Archivo Fallback";font-weight:400;src:local("Arial"),local("ArialMT"),local("Liberation Sans");size-adjust:98.19%;ascent-override:89.62%;descent-override:21.39%;line-gap-override:0%}
+@font-face{font-family:"Archivo Fallback";font-weight:500;src:local("Arial"),local("ArialMT"),local("Liberation Sans");size-adjust:99.97%;ascent-override:88.02%;descent-override:21.01%;line-gap-override:0%}
+@font-face{font-family:"Archivo Fallback";font-weight:600;src:local("Arial Bold"),local("Arial-BoldMT"),local("Liberation Sans Bold");size-adjust:94.71%;ascent-override:92.92%;descent-override:22.17%;line-gap-override:0%}
+@font-face{font-family:"Archivo Fallback";font-weight:700;src:local("Arial Bold"),local("Arial-BoldMT"),local("Liberation Sans Bold");size-adjust:97.93%;ascent-override:89.86%;descent-override:21.44%;line-gap-override:0%}
+@font-face{font-family:"DM Mono Fallback";font-weight:400 500;src:local("Menlo"),local("Menlo-Regular"),local("Courier New"),local("CourierNewPSMT"),local("Liberation Mono");size-adjust:99.66%;ascent-override:99.34%;descent-override:31.11%;line-gap-override:0%}

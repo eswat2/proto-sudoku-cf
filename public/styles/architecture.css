@@ -1,0 +1,30 @@
+/* The architecture page's own rules, on top of house.css and fonts.css (unchanged
+   copies from eswat2.dev, the house style). The system map is the house
+   style's figure.sysmap, copied from cards.css there: boxes inside the
+   boundaries they run in, a wide drawing and a tall one for phones. */
+.sysmap{margin:0;min-width:0}
+.sysmap svg{display:block;width:100%;height:auto}
+.sysmap .tall{display:none;max-width:24rem;margin-inline:auto}
+@media (max-width:700px){.sysmap .wide{display:none}.sysmap .tall{display:block}}
+.sysmap text{font-family:var(--mono);font-size:12px;font-weight:500;fill:var(--dim)}
+.sysmap .name{font-family:var(--sans);font-size:14px;font-weight:600;fill:var(--ink)}
+.sysmap .zone-label{font-size:10px;letter-spacing:.12em;fill:var(--faint)}
+.sysmap .zone{fill:none;stroke:var(--faint);stroke-dasharray:4 4}
+.sysmap .node{fill:var(--surface-2);stroke:var(--rule)}
+.sysmap .ext{fill:var(--surface);stroke:var(--rule)}
+.sysmap .edge{fill:none;stroke:var(--faint);stroke-width:1.25}
+.sysmap .edge.aside{stroke-dasharray:3 3}
+.sysmap .head{fill:var(--faint)}
+
+/* Routes in a dl: one code chip per route, wrapping as a group. */
+.routes{display:flex;flex-wrap:wrap;gap:.3rem .4rem}
+.routes code{white-space:nowrap}
+footer p{margin:.5rem 0 0}
+
+/* The one accent, the house's --pre blue: the path a request takes through the
+   map, and the five layer cards it passes through, in order. Side paths and
+   everything else stay grey. */
+.sysmap .edge.path{stroke:var(--pre);stroke-width:1.5}
+.sysmap .head.path{fill:var(--pre)}
+.card.layer{border-left:3px solid var(--pre)}
+.card.layer .order{color:var(--pre)}
