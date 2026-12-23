@@ -63,6 +63,12 @@ npx wrangler@4 triggers deploy
 
 static files win over the Worker: any path matching a file in `public/` never runs the Worker. for the rest, `src/index.js` does the routing in plain JavaScript and only a puzzle request runs the Rust code. methods other than `GET` and `HEAD` get 405.
 
+the routing used to be in Rust too. it moved on 2026-12-23 because most requests that miss `public/` are scanners, and answering those in wasm on a freshly started Worker often passed the free plan's 10 ms of CPU: in 30 days, 38 of the 41 requests over it were 404s. it also halved the wasm, from 535 KB to 264 KB. to count requests over the limit:
+
+```
+cf sql query "SELECT httpResponseStatus, COUNT(*) AS n FROM events.workersInvocations WHERE timestamp >= NOW() - INTERVAL '3' DAY AND scriptName = 'proto-sudoku-cf' AND cpuTimeUs > 10000 GROUP BY httpResponseStatus LIMIT 10"
+```
+
 `/api/puzzle` answers only a same-origin `fetch()` from the page, which browsers mark with `Sec-Fetch-Site: same-origin` (older browsers fall back to a same-host `Referer`). a browser tab, another site or plain `curl` gets the 404 page, and there are no CORS headers. headers can be forged, so this keeps casual callers out; it is not authentication. to try it locally:
 
 ```

@@ -34,7 +34,8 @@ links in anything committed here: code, docs, commit messages.
   CPU: most requests that miss `public/` are scanners, and answering them in
   wasm on a fresh isolate often went over. **Keep the import of
   `build/index.js` static.** Startup CPU isn't counted against a request; a
-  dynamic `import()` would add it to a player's first puzzle.
+  dynamic `import()` would add it to a player's first puzzle. The README has
+  the numbers and the query that counts requests over 10 ms.
 - `src/lib.rs`: the puzzle generator, compiled to wasm. It does no checks of
   its own, because only `src/index.js` calls it.
 - No `run_worker_first`: a browser tab opening `/api/puzzle` is answered
