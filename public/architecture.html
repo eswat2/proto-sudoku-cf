@@ -149,7 +149,7 @@
         <dt>Deploys</dt><dd>Local, in 10–30 s, not Workers Builds. Workers Builds had no Rust cache and took 6–7 minutes a push. The script builds locally, ships only a clean <code>main</code> that matches the remote, and tags the deploy with the commit.</dd>
         <dt>Updates</dt><dd>Daily, with <code>scripts/update.sh</code>, which never deploys. <code>cargo update</code>, and only if <code>Cargo.lock</code> changed: check the wasm and native builds, then commit and push. Major-version bumps are reported, not applied. Deploys stay a separate, manual step.</dd>
         <dt>Hostname</dt><dd>Custom domain only. <code>sudoku.eswat2.app</code> is a Workers Custom Domain, so Cloudflare manages its DNS and certificate. The workers.dev address and Preview URLs are off.</dd>
-        <dt>Wasm</dt><dd>Not Containers: free plan, no cold start. Containers could have run the old Actix binary unchanged, but need the paid plan. Before the port it lived on Heroku until the free tier ended in 2022. A serverless copy still runs on Vercel.</dd>
+        <dt>Wasm</dt><dd>Not Containers: it fits the free plan. A freshly started Worker loads the wasm before it answers, which adds a few milliseconds of CPU. Containers could have run the old Actix binary unchanged, but need the paid plan. Before the port it lived on Heroku until the free tier ended in 2022. A serverless copy still runs on Vercel.</dd>
       </dl>
     </article>
   </main>
