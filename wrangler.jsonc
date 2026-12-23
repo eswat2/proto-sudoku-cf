@@ -1,12 +1,12 @@
 {
   "name": "proto-sudoku-cf",
-  "main": "build/index.js",
+  "main": "src/index.js",
   "compatibility_date": "2026-11-01",
   "build": {
     "command": "cargo install -q \"worker-build@^0.9\" && worker-build --release"
   },
   // Asset misses still reach the Worker; not_found_handling makes the
-  // binding answer them with public/404.html, which src/lib.rs returns as 404.
+  // binding answer them with public/404.html, which src/index.js returns as 404.
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",

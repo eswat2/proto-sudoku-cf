@@ -61,7 +61,7 @@ npx wrangler@4 triggers deploy
 | `/api/puzzle` | _a new puzzle and its solution, for the page only: other callers get the 404 page_ |
 | any other path | _404, with `public/404.html` as the body, `no-store` and `noindex`_ |
 
-static files win over the Worker: any path matching a file in `public/` never runs the Rust code. methods other than `GET` and `HEAD` get 405.
+static files win over the Worker: any path matching a file in `public/` never runs the Worker. for the rest, `src/index.js` does the routing in plain JavaScript and only a puzzle request runs the Rust code. methods other than `GET` and `HEAD` get 405.
 
 `/api/puzzle` answers only a same-origin `fetch()` from the page, which browsers mark with `Sec-Fetch-Site: same-origin` (older browsers fall back to a same-host `Referer`). a browser tab, another site or plain `curl` gets the 404 page, and there are no CORS headers. headers can be forged, so this keeps casual callers out; it is not authentication. to try it locally:
 

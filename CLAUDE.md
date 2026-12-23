@@ -6,7 +6,8 @@ Guidance for Claude Code when working in this repository.
 
 `proto-sudoku` on Cloudflare Workers: a single-player sudoku page at
 `sudoku.eswat2.app`, plus the Rust puzzle API it calls. The API is
-`src/lib.rs`, compiled to WebAssembly with workers-rs. The page is a
+`src/lib.rs`, compiled to WebAssembly with workers-rs, behind a small
+JavaScript router, `src/index.js`. The page is a
 single-file vanilla web component in `public/index.html`, served by Workers
 Static Assets.
 
@@ -19,8 +20,9 @@ links in anything committed here: code, docs, commit messages.
 
 ## Layout
 
-- `src/lib.rs`: the whole Worker. It answers `/api/puzzle`, but only to
-  the game page: `from_the_page()` wants `Sec-Fetch-Site: same-origin`, or
+- `src/index.js`: the Worker's entry point and all its routing, in plain
+  JavaScript. It passes `/api/puzzle` to the Rust code, but only for
+  the game page: `fromThePage()` wants `Sec-Fetch-Site: same-origin`, or
   a same-host `Referer` from browsers without Sec-Fetch-*. Anything else (a
   tab, another site, plain curl, any other path) gets a 404 with
   `public/404.html` as the body (`not_found_handling` in `wrangler.jsonc`),
@@ -28,6 +30,13 @@ links in anything committed here: code, docs, commit messages.
   The API was public with open CORS until it was made page-only on purpose;
   don't reopen it. The old `/:name` greeting route was removed because it
   answered 200 to every scanner probe.
+- Routing is in JavaScript, not Rust, to stay under the free plan's 10 ms of
+  CPU: most requests that miss `public/` are scanners, and answering them in
+  wasm on a fresh isolate often went over. **Keep the import of
+  `build/index.js` static.** Startup CPU isn't counted against a request; a
+  dynamic `import()` would add it to a player's first puzzle.
+- `src/lib.rs`: the puzzle generator, compiled to wasm. It does no checks of
+  its own, because only `src/index.js` calls it.
 - No `run_worker_first`: a browser tab opening `/api/puzzle` is answered
   with `404.html` by the asset layer and never reaches the Worker. That's
   wanted; it was briefly added so tabs got JSON, then reverted.

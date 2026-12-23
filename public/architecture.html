@@ -27,7 +27,7 @@
     </div>
     <h1>System Architecture</h1>
     <p class="lede">Classic sudoku on Cloudflare: static files serve the page, and a small Rust program compiled to WebAssembly generates every puzzle. One Worker, no database, no server-side state, no accounts.</p>
-    <div class="meta"><span>Worker <b>proto-sudoku-cf</b></span><span>Main <b>build/index.js + index_bg.wasm</b></span><span>Assets <b>./public, served first</b></span><span>Route <b>sudoku.eswat2.app</b></span><span>Dev port <b>:8787</b></span></div>
+    <div class="meta"><span>Worker <b>proto-sudoku-cf</b></span><span>Main <b>src/index.js + index_bg.wasm</b></span><span>Assets <b>./public, served first</b></span><span>Route <b>sudoku.eswat2.app</b></span><span>Dev port <b>:8787</b></span></div>
   </header>
 
   <main class="stack">
@@ -38,7 +38,7 @@
       <figure class="sysmap">
         <svg class="wide" viewBox="0 0 760 228" role="img" aria-labelledby="sw-t sw-d">
           <title id="sw-t">System map of proto-sudoku</title>
-          <desc id="sw-d">In the browser, the proto-sudoku component in index.html keeps the game in localStorage. The page itself is a static file from public/ on Cloudflare, served without running the Worker. Each new puzzle is a GET /api/puzzle, which reaches the Worker: a JavaScript shim that hands the request to the Rust router in src/lib.rs, compiled to WebAssembly. The router checks the request came from the page, then new_puzzle() generates and solves a puzzle and returns it as JSON. Nothing is stored on the server.</desc>
+          <desc id="sw-d">In the browser, the proto-sudoku component in index.html keeps the game in localStorage. The page itself is a static file from public/ on Cloudflare, served without running the Worker. Each new puzzle is a GET /api/puzzle, which reaches the Worker: a small JavaScript router in src/index.js checks the request came from the page and hands it to the Rust code in src/lib.rs, compiled to WebAssembly. There, new_puzzle() generates and solves a puzzle and returns it as JSON. Nothing is stored on the server.</desc>
           <defs><marker id="sw-a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path class="head" d="M0 0L8 4L0 8z"/></marker><marker id="sw-p" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path class="head path" d="M0 0L8 4L0 8z"/></marker></defs>
           <rect class="zone" x="0" y="8" width="220" height="212" rx="12"/><text class="zone-label" x="16" y="30">BROWSER</text>
           <rect class="node" x="16" y="44" width="188" height="60" rx="8"/><text class="name" x="30" y="65">&lt;proto-sudoku&gt;</text><text x="30" y="81">index.html · inline</text><text x="30" y="96">board · store</text>
@@ -49,15 +49,15 @@
           <path class="edge path" d="M204 92H230V150H258" marker-end="url(#sw-p)"/>
           <rect class="node" x="260" y="44" width="176" height="44" rx="8"/><text class="name" x="274" y="63">public/</text><text x="274" y="79">static · no Worker</text>
           <text x="348" y="110" text-anchor="middle">GET /api/puzzle</text>
-          <rect class="node" x="260" y="120" width="176" height="60" rx="8"/><text class="name" x="274" y="141">Worker</text><text x="274" y="157">build/index.js</text><text x="274" y="172">JS shim · wasm</text>
+          <rect class="node" x="260" y="120" width="176" height="60" rx="8"/><text class="name" x="274" y="141">Worker</text><text x="274" y="157">src/index.js</text><text x="274" y="172">router · same-origin</text>
           <path class="edge path" d="M436 150H458" marker-end="url(#sw-p)"/>
-          <rect class="node" x="460" y="120" width="120" height="60" rx="8"/><text class="name" x="474" y="141">router</text><text x="474" y="157">src/lib.rs</text><text x="474" y="172">same-origin</text>
+          <rect class="node" x="460" y="120" width="120" height="60" rx="8"/><text class="name" x="474" y="141">Rust</text><text x="474" y="157">src/lib.rs</text><text x="474" y="172">wasm</text>
           <path class="edge path" d="M580 150H594" marker-end="url(#sw-p)"/>
           <rect class="node" x="596" y="120" width="144" height="60" rx="8"/><text class="name" x="610" y="141">puzzle</text><text x="610" y="157">new_puzzle()</text><text x="610" y="172">generate · solve</text>
         </svg>
         <svg class="tall" viewBox="0 0 340 460" role="img" aria-labelledby="st-t st-d">
           <title id="st-t">System map of proto-sudoku</title>
-          <desc id="st-d">In the browser, the proto-sudoku component in index.html keeps the game in localStorage. The page itself is a static file from public/ on Cloudflare, served without running the Worker. Each new puzzle is a GET /api/puzzle, which reaches the Worker: a JavaScript shim that hands the request to the Rust router in src/lib.rs, compiled to WebAssembly. The router checks the request came from the page, then new_puzzle() generates and solves a puzzle and returns it as JSON. Nothing is stored on the server.</desc>
+          <desc id="st-d">In the browser, the proto-sudoku component in index.html keeps the game in localStorage. The page itself is a static file from public/ on Cloudflare, served without running the Worker. Each new puzzle is a GET /api/puzzle, which reaches the Worker: a small JavaScript router in src/index.js checks the request came from the page and hands it to the Rust code in src/lib.rs, compiled to WebAssembly. There, new_puzzle() generates and solves a puzzle and returns it as JSON. Nothing is stored on the server.</desc>
           <defs><marker id="st-a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path class="head" d="M0 0L8 4L0 8z"/></marker><marker id="st-p" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path class="head path" d="M0 0L8 4L0 8z"/></marker></defs>
           <rect class="zone" x="4" y="4" width="332" height="152" rx="12"/><text class="zone-label" x="20" y="26">BROWSER</text>
           <rect class="node" x="44" y="36" width="276" height="46" rx="8"/><text class="name" x="58" y="55">&lt;proto-sudoku&gt;</text><text x="58" y="72">index.html · board · store</text>
@@ -68,14 +68,14 @@
           <path class="edge path" d="M14 227H54" marker-end="url(#st-p)"/>
           <rect class="node" x="56" y="204" width="264" height="46" rx="8"/><text class="name" x="70" y="223">public/</text><text x="70" y="240">static · no Worker</text>
           <path class="edge path" d="M14 285H54" marker-end="url(#st-p)"/>
-          <rect class="node" x="56" y="262" width="264" height="46" rx="8"/><text class="name" x="70" y="281">Worker</text><text x="70" y="298">GET /api/puzzle · JS shim</text>
+          <rect class="node" x="56" y="262" width="264" height="46" rx="8"/><text class="name" x="70" y="281">Worker</text><text x="70" y="298">src/index.js · same-origin</text>
           <path class="edge path" d="M188 308V324" marker-end="url(#st-p)"/>
-          <rect class="node" x="56" y="326" width="264" height="46" rx="8"/><text class="name" x="70" y="345">router</text><text x="70" y="362">src/lib.rs · same-origin</text>
+          <rect class="node" x="56" y="326" width="264" height="46" rx="8"/><text class="name" x="70" y="345">Rust</text><text x="70" y="362">src/lib.rs · wasm</text>
           <path class="edge path" d="M188 372V388" marker-end="url(#st-p)"/>
           <rect class="node" x="56" y="390" width="264" height="46" rx="8"/><text class="name" x="70" y="409">puzzle</text><text x="70" y="426">new_puzzle() · generate · solve</text>
         </svg>
       </figure>
-      <p class="why">Follow the arrows: the blue ones are the way a request comes in. <b>Most requests never run the Rust code</b>: the page, its images and this page are static files. Only <code>GET /api/puzzle</code> reaches the Worker, which checks it came from the game page, generates a puzzle and solves it straight away. The JSON goes back to the page, which keeps it, and every entry, in <code>localStorage</code>. Nothing is stored on the server.</p>
+      <p class="why">Follow the arrows: the blue ones are the way a request comes in. <b>Most requests never run the Rust code</b>: the page, its images and this page are static files. Only <code>GET /api/puzzle</code> from the game page reaches it, which generates a puzzle and solves it straight away. The JSON goes back to the page, which keeps it, and every entry, in <code>localStorage</code>. Nothing is stored on the server.</p>
     </article>
 
     <article class="card layer">
@@ -97,14 +97,14 @@
       </div>
       <dl>
         <dt>Static</dt><dd><code>public/</code>, with no Worker invocation: any path that matches a file. The game page, <code>/about</code>, this page, the sample response, <code>/llms.txt</code>, images and favicons. Most requests never run the Rust code.</dd>
-        <dt>Worker</dt><dd><code>build/index.js</code> with about 300 KB of wasm: everything without a matching file. A small JS shim from <code>worker-build</code> loads the wasm module and hands it each request.</dd>
+        <dt>Worker</dt><dd><code>src/index.js</code>: everything without a matching file. It answers 404s itself and hands puzzle requests to about 260 KB of wasm, through the JS shim <code>worker-build</code> generates. The wasm loads when the Worker starts.</dd>
         <dt>Local</dt><dd><code>wrangler dev</code> on :8787 runs <code>worker-build --release</code>, then the same Worker in a local workerd. No other services to start.</dd>
       </dl>
     </article>
 
     <article class="card layer">
       <div class="card-head">
-        <div class="who"><span class="order">L3 · API</span><h2>Router</h2><span class="title"><code>src/lib.rs</code></span></div>
+        <div class="who"><span class="order">L3 · API</span><h2>Router</h2><span class="title"><code>src/index.js</code></span></div>
         <div class="chips"><span class="chip quiet">Page only</span></div>
       </div>
       <dl>
@@ -113,7 +113,7 @@
         <dt>Pages</dt><dd class="routes"><a href="/"><code>/</code></a><a href="/about"><code>/about</code></a><code>/architecture</code><a href="/api-sample"><code>/api-sample</code></a></dd>
         <dt>Discovery</dt><dd class="routes"><a href="/llms.txt"><code>/llms.txt</code></a></dd>
       </dl>
-      <p class="why">One route does the work, and everything else is a real 404. Discovery is for LLMs and agents, not the app itself. The API is <b>for the game page only</b>. Its <code>fetch()</code> sends <code>Sec-Fetch-Site: same-origin</code>; a browser tab, another site or <code>curl</code> doesn't, and gets the same 404 page as any missing path (older browsers fall back to a same-host <code>Referer</code>). There are no CORS headers, so other sites can't read it either. Headers can be forged, so this keeps casual callers out rather than locking the door. To see the response shape, the <a href="/api-sample">sample response</a> page shows a saved copy.</p>
+      <p class="why">One route does the work, and everything else is a real 404. Discovery is for LLMs and agents, not the app itself. The API is <b>for the game page only</b>. Its <code>fetch()</code> sends <code>Sec-Fetch-Site: same-origin</code>; a browser tab, another site or <code>curl</code> doesn't, and gets the same 404 page as any missing path (older browsers fall back to a same-host <code>Referer</code>). There are no CORS headers, so other sites can't read it either. Headers can be forged, so this keeps casual callers out rather than locking the door. To see the response shape, the <a href="/api-sample">sample response</a> page shows a saved copy. The router is JavaScript because most of the 404s go to scanners, and answering those in wasm on a freshly started Worker often passed the free plan's 10 ms of CPU.</p>
     </article>
 
     <article class="card layer">
@@ -121,7 +121,7 @@
         <div class="who"><span class="order">L4 · Core</span><h2>Rust → WebAssembly</h2><span class="title">workers-rs 0.9 and the sudoku crate</span></div>
       </div>
       <dl>
-        <dt>Handlers</dt><dd><code>fetch()</code>, the router; <code>puzzle()</code>, which builds the JSON; <code>from_the_page()</code>, the <code>Sec-Fetch-Site</code> check; and <code>not_found_page()</code>, the 404 page.</dd>
+        <dt>Handlers</dt><dd><code>fetch()</code>, called only for a puzzle; and <code>puzzle()</code>, which builds the JSON.</dd>
         <dt>Puzzle</dt><dd>Plain Rust, no Worker types. <code>new_puzzle()</code>; <code>Sudoku::generate()</code>, unique, minimal and symmetric; <code>solution()</code>, solved straight away; and <code>base64</code>, which encodes the answer.</dd>
         <dt>Build</dt><dd><code>worker-build --release</code>, <code>opt-level = "s"</code> plus LTO, and <code>getrandom</code> with the js feature, for <code>crypto.getRandomValues</code>.</dd>
         <dt>Bench</dt><dd><code>benches/puzzle.rs</code>: <code>cargo bench</code> with Criterion, run natively. Generate takes about 80 µs and solve about 2 µs; wasm runs about 1.5–3× slower, and the free plan allows 10 ms of CPU.</dd>
@@ -155,7 +155,7 @@
   </main>
 
   <footer><a href="/">Play</a> · <a href="/about">About</a> · <a href="/llms.txt">llms.txt</a> · <a href="https://eswat2.app">eswat2.app</a> · <a href="https://eswat2.app/architecture">eswat2.app architecture</a> · <a href="https://xplor.eswat2.app/architecture">wc-xplor architecture</a>
-    <p>Reflects <code>src/lib.rs</code>, <code>wrangler.jsonc</code>, <code>Cargo.toml</code> and <code>public/index.html</code> as of 2026-11-15.</p>
+    <p>Reflects <code>src/index.js</code>, <code>src/lib.rs</code>, <code>wrangler.jsonc</code>, <code>Cargo.toml</code> and <code>public/index.html</code> as of 2026-12-23.</p>
   </footer>
 </div>
 <script src="/scripts/theme.js"></script>
