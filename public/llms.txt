@@ -19,7 +19,8 @@ file instead of scraping it.
 ## How it works
 
 - One Cloudflare Worker. Static files are served by Workers Static Assets;
-  the API is Rust compiled to WebAssembly (workers-rs and the sudoku crate).
+  a small JavaScript router answers the API, and Rust compiled to WebAssembly
+  (wasm-bindgen and the sudoku crate) makes the puzzles.
 - No server-side state. The browser checks the board itself: Check clears
   wrong entries and keeps right ones. The puzzle and every entry are saved
   in localStorage.

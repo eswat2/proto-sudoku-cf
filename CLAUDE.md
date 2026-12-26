@@ -5,9 +5,9 @@ Guidance for Claude Code when working in this repository.
 ## What this is
 
 `proto-sudoku` on Cloudflare Workers: a single-player sudoku page at
-`sudoku.eswat2.app`, plus the Rust puzzle API it calls. The API is
-`src/lib.rs`, compiled to WebAssembly with workers-rs, behind a small
-JavaScript router, `src/index.js`. The page is a
+`sudoku.eswat2.app`, plus the Rust puzzle API it calls. The puzzles
+come from `src/lib.rs`, compiled to WebAssembly with wasm-pack; everything
+to do with the web is in a small JavaScript router, `src/index.js`. The page is a
 single-file vanilla web component in `public/index.html`, served by Workers
 Static Assets.
 
@@ -21,8 +21,8 @@ links in anything committed here: code, docs, commit messages.
 ## Layout
 
 - `src/index.js`: the Worker's entry point and all its routing, in plain
-  JavaScript. It passes `/api/puzzle` to the Rust code, but only for
-  the game page: `fromThePage()` wants `Sec-Fetch-Site: same-origin`, or
+  JavaScript. It answers `/api/puzzle` with a puzzle from the Rust code and
+  builds the JSON itself (`newPuzzle()`), but only for the game page: `fromThePage()` wants `Sec-Fetch-Site: same-origin`, or
   a same-host `Referer` from browsers without Sec-Fetch-*. Anything else (a
   tab, another site, plain curl, any other path) gets a 404 with
   `public/404.html` as the body (`not_found_handling` in `wrangler.jsonc`),
@@ -32,12 +32,16 @@ links in anything committed here: code, docs, commit messages.
   answered 200 to every scanner probe.
 - Routing is in JavaScript, not Rust, to stay under the free plan's 10 ms of
   CPU: most requests that miss `public/` are scanners, and answering them in
-  wasm on a fresh isolate often went over. **Keep the import of
-  `build/index.js` static.** Startup CPU isn't counted against a request; a
-  dynamic `import()` would add it to a player's first puzzle. The README has
+  wasm on a fresh isolate often went over. **Keep the wasm
+  import and `initSync()` at the top level.** Startup CPU isn't counted
+  against a request; loading it in `fetch()` would add it to a player's
+  first puzzle. The README has
   the numbers and the query that counts requests over 10 ms.
-- `src/lib.rs`: the puzzle generator, compiled to wasm. It does no checks of
-  its own, because only `src/index.js` calls it.
+- `src/lib.rs`: the puzzle generator, compiled to wasm. Its one export,
+  `puzzle_line()`, returns the puzzle's 81 characters, then the solution's
+  81. **Keep web code out of it**: no requests, headers or JSON. That keeps
+  the wasm at 76 KB; it was 264 KB with `worker`, `serde_json` and `base64`,
+  built by worker-build.
 - No `run_worker_first`: a browser tab opening `/api/puzzle` is answered
   with `404.html` by the asset layer and never reaches the Worker. That's
   wanted; it was briefly added so tabs got JSON, then reverted.
@@ -79,7 +83,7 @@ reports major-version bumps and never deploys. `--quiet` prints nothing when
 there's nothing to do.
 
 The build needs the wasm target (`rustup target add wasm32-unknown-unknown`).
-`wrangler.jsonc` runs `worker-build --release`, which the first build installs.
+`wrangler.jsonc` runs `wasm-pack build --release`; the first build installs wasm-pack.
 
 ## Deploying
 
@@ -112,11 +116,14 @@ The build needs the wasm target (`rustup target add wasm32-unknown-unknown`).
 - That pin is also why plain `cargo outdated` lists dozens of "Removed" rows:
   in its imagined newest tree, `getrandom` 0.4 has no `js` feature and drops
   the whole wasm-bindgen subtree. Use `--exclude getrandom`.
-- **Move `worker` and `worker-build` together.** The build command in
-  `wrangler.jsonc` installs `worker-build@^0.9` to match `worker = "0.9"`
-  in `Cargo.toml`. On a major bump of `worker`, raise both: `worker-build`
-  refuses a `worker` from another major version, and the wasm build fails.
-  Also update the workers-rs version named in `architecture.html`.
+- **Keep `npx -p binaryen@134` in the build command.** It puts `wasm-opt` on
+  the PATH. Without it wasm-pack downloads its own copy, and that failed
+  every time (3 of 3, wasm-pack 0.15.2, 2026-12-26), though the same URL
+  worked with curl.
+- **A `wasm-bindgen` bump can make the next build slow.** The command-line
+  tool must match the version in `Cargo.lock` exactly. wasm-pack handles
+  that: when the installed one doesn't match it gets its own, which took
+  about 2.5 minutes when it had to compile it.
 - `sudoku` 0.8.0 (2023) is the newest release, and the crate is quiet.
 
 ## The API

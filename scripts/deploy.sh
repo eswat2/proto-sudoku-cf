@@ -31,5 +31,5 @@ SHA=$(git rev-parse --short HEAD)
 MSG="$SHA $(git log -1 --format=%s)"
 echo "-- deploying $MSG"
 
-# wrangler runs the build from wrangler.jsonc (worker-build --release)
+# wrangler runs the build from wrangler.jsonc (wasm-pack build --release)
 npx --yes wrangler@4 deploy --message "${MSG:0:100}" "$@"

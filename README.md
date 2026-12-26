@@ -1,15 +1,13 @@
 # proto-sudoku-cf
 
-simple sudoku api implemented in Rust, running on Cloudflare Workers as WebAssembly (via [workers-rs][workers-rs])...
+simple sudoku api implemented in Rust, running on Cloudflare Workers as WebAssembly (via [wasm-bindgen][wasm-bindgen]), behind a small JavaScript router...
 
 - [sudoku.eswat2.app][app] -- _the page, a single-file vanilla web component (no build, no dependencies)_
 - [sudoku.eswat2.app/api-sample][app-sample] -- _a sample api response (the api itself answers only the page)_
 
 ## dependencies:
 
-[![worker][badge-worker]][worker]
-[![base64][badge-base64]][base64]
-[![serde_json][badge-serde-json]][serde-json]
+[![wasm-bindgen][badge-wasm-bindgen]][wasm-bindgen]
 [![sudoku][badge-sudoku]][sudoku]
 [![criterion][badge-criterion]][criterion]
 
@@ -28,7 +26,7 @@ bash scripts/deploy.sh
 
 the script only deploys a clean `main` that matches `origin/main`, and tags the deploy with the commit (`wrangler deploy --message`). `bash scripts/deploy.sh --dry-run` builds and checks without uploading.
 
-the first build installs `worker-build` and needs the wasm target (`rustup target add wasm32-unknown-unknown`).
+the first build installs [wasm-pack][wasm-pack] and needs the wasm target (`rustup target add wasm32-unknown-unknown`). `wasm-opt` comes from the `binaryen` npm package, because wasm-pack's own download of it failed. the first build after a `wasm-bindgen` update can take a few minutes while wasm-pack gets the matching version.
 
 > there is no auto-deploy: Cloudflare Workers Builds was tried, but with no Rust cache it took 6-7 minutes per push. Local deploys take about 10-30 seconds (the first scripted deploy took 9 seconds).
 
@@ -61,9 +59,9 @@ npx wrangler@4 triggers deploy
 | `/api/puzzle` | _a new puzzle and its solution, for the page only: other callers get the 404 page_ |
 | any other path | _404, with `public/404.html` as the body, `no-store` and `noindex`_ |
 
-static files win over the Worker: any path matching a file in `public/` never runs the Worker. for the rest, `src/index.js` does the routing in plain JavaScript and only a puzzle request runs the Rust code. methods other than `GET` and `HEAD` get 405.
+static files win over the Worker: any path matching a file in `public/` never runs the Worker. for the rest, `src/index.js` does the routing and builds the JSON in plain JavaScript, and only a puzzle request runs the Rust code, which returns the puzzle and its solution as one string. methods other than `GET` and `HEAD` get 405.
 
-the routing used to be in Rust too. it moved on 2026-12-23 because most requests that miss `public/` are scanners, and answering those in wasm on a freshly started Worker often passed the free plan's 10 ms of CPU: in 30 days, 38 of the 41 requests over it were 404s. it also halved the wasm, from 535 KB to 264 KB. to count requests over the limit:
+the routing used to be in Rust too. it moved on 2026-12-23 because most requests that miss `public/` are scanners, and answering those in wasm on a freshly started Worker often passed the free plan's 10 ms of CPU: in 30 days, 38 of the 41 requests over it were 404s. it also halved the wasm, from 535 KB to 264 KB. requests over the limit fell from 11.4% (34 of 299, the 7 days before) to 0.6% (1 of 170, the 3 days after). dropping the `worker`, `serde_json` and `base64` crates and building with wasm-pack instead of worker-build then took the wasm to 76 KB. to count requests over the limit:
 
 ```
 cf sql query "SELECT httpResponseStatus, COUNT(*) AS n FROM events.workersInvocations WHERE timestamp >= NOW() - INTERVAL '3' DAY AND scriptName = 'proto-sudoku-cf' AND cpuTimeUs > 10000 GROUP BY httpResponseStatus LIMIT 10"
@@ -130,7 +128,7 @@ plain `cargo outdated` is noisy here because of the `getrandom` 0.2 pin. use `ca
 
 ## references:
 
-- [workers-rs][workers-rs] - _Rust SDK for Cloudflare Workers_
+- [wasm-pack][wasm-pack] - _builds the Rust code to WebAssembly_
 - [cargo-outdated][out-dated] - _new cargo subcommand_
 - [cargo-update][up-date] - _update dependencies_
 - [docs/cloudflare-port.html](docs/cloudflare-port.html) - _the runbook for the Actix → Workers port_
@@ -175,10 +173,8 @@ repo, linked from the footer of [sudoku.eswat2.app/about][about], is that offer.
 [app]: https://sudoku.eswat2.app
 [app-sample]: https://sudoku.eswat2.app/api-sample
 [proto-sudoku-wc]: https://www.npmjs.com/package/proto-sudoku-wc
-[workers-rs]: https://github.com/cloudflare/workers-rs
-[worker]: https://crates.io/crates/worker
-[base64]: https://crates.io/crates/base64
-[serde-json]: https://crates.io/crates/serde_json
+[wasm-pack]: https://crates.io/crates/wasm-pack
+[wasm-bindgen]: https://crates.io/crates/wasm-bindgen
 [sudoku]: https://crates.io/crates/sudoku
 [about]: https://sudoku.eswat2.app/about
 [rust-sudoku-api]: https://github.com/eswat2/rust-sudoku-api
@@ -190,8 +186,6 @@ repo, linked from the footer of [sudoku.eswat2.app/about][about], is that offer.
 [out-dated]: https://github.com/kbknapp/cargo-outdated
 [up-date]: https://doc.rust-lang.org/cargo/commands/cargo-update.html
 
-[badge-worker]: https://img.shields.io/badge/crates.io-worker-orange
-[badge-base64]: https://img.shields.io/badge/crates.io-base64-orange
-[badge-serde-json]: https://img.shields.io/badge/crates.io-serde__json-orange
+[badge-wasm-bindgen]: https://img.shields.io/badge/crates.io-wasm--bindgen-orange
 [badge-sudoku]: https://img.shields.io/badge/crates.io-sudoku-orange
 [badge-criterion]: https://img.shields.io/badge/crates.io-criterion-orange
