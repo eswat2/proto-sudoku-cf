@@ -1,12 +1,8 @@
-use base64::{engine::general_purpose, Engine as _};
-use serde_json::json;
 use sudoku::Sudoku;
-use worker::*;
-
-const PLATFORM: &str = "cloudflare";
+use wasm_bindgen::prelude::*;
 
 /// A generated puzzle and its solution, both as 81-character lines.
-/// Plain Rust with no worker types, so benches/puzzle.rs can time it natively.
+/// Plain Rust with no wasm types, so benches/puzzle.rs can time it natively.
 pub struct Puzzle {
     pub puzzle: String,
     pub solution: String,
@@ -28,24 +24,9 @@ pub fn new_puzzle() -> Puzzle {
     Puzzle { puzzle, solution, blanks }
 }
 
-fn puzzle() -> Result<Response> {
+/// What src/index.js calls: the puzzle's 81 characters, then the solution's 81.
+#[wasm_bindgen]
+pub fn puzzle_line() -> String {
     let p = new_puzzle();
-    // Timings were dropped: Workers freezes the clock while code runs, so
-    // they always read 0. Use `cargo bench` for performance numbers.
-    let data = json!({
-        "metrics": {
-            "counts": { "blanks": p.blanks, "clues": 81 - p.blanks }
-        },
-        "puzzle": p.puzzle,
-        "ref": general_purpose::STANDARD.encode(p.solution),
-        "tag": PLATFORM
-    });
-    Response::from_json(&data)
-}
-
-// src/index.js does the routing and only passes on a puzzle request from the
-// game page, so there's nothing to check here.
-#[event(fetch)]
-async fn fetch(_req: Request, _env: Env, _ctx: Context) -> Result<Response> {
-    puzzle()
+    p.puzzle + &p.solution
 }

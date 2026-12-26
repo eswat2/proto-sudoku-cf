@@ -1,14 +1,31 @@
-// The Worker's entry point: every route, in plain JavaScript. Only a puzzle
-// request reaches the Rust code (src/lib.rs, compiled to WebAssembly).
+// The Worker's entry point: everything to do with the web, in plain JavaScript.
+// The Rust code (src/lib.rs, compiled to WebAssembly) only makes puzzles.
 //
 // Why not route in Rust: most requests that get this far are scanners asking
 // for paths like /env.js. Answering those in wasm on a freshly started Worker
 // often took more than the free plan's 10 ms of CPU.
 //
-// The import is static on purpose. Startup CPU isn't counted against a
-// request, so the wasm module is loaded there; a dynamic import() would move
-// that cost into a player's first puzzle.
-import Puzzles from '../build/index.js';
+// The wasm is loaded here, at the top level, on purpose. Startup CPU isn't
+// counted against a request; loading it in fetch() would move that cost into
+// a player's first puzzle.
+import wasm from '../build/index_bg.wasm';
+import { initSync, puzzle_line } from '../build/index.js';
+
+initSync({ module: wasm });
+
+// The response the page expects. `ref` is the solution in base64, which hides
+// it from a glance; it doesn't protect it.
+function newPuzzle() {
+  const line = puzzle_line();
+  const puzzle = line.slice(0, 81);
+  const blanks = puzzle.split('.').length - 1;
+  return Response.json({
+    metrics: { counts: { blanks, clues: 81 - blanks } },
+    puzzle,
+    ref: btoa(line.slice(81)),
+    tag: 'cloudflare',
+  });
+}
 
 // The API is for the game page only. A browser's fetch() from the page
 // sends `Sec-Fetch-Site: same-origin`; a tab, another site or curl doesn't.
@@ -39,13 +56,13 @@ async function notFoundPage(request, env) {
 }
 
 export default {
-  fetch(request, env, ctx) {
+  fetch(request, env) {
     if (request.method !== 'GET' && request.method !== 'HEAD') {
       return new Response(null, { status: 405, headers: { Allow: 'GET, HEAD' } });
     }
     const url = new URL(request.url);
     if (url.pathname === '/api/puzzle' && fromThePage(request, url)) {
-      return new Puzzles(ctx, env).fetch(request);
+      return newPuzzle();
     }
     return notFoundPage(request, env);
   },
