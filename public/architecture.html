@@ -113,7 +113,7 @@
         <dt>Pages</dt><dd class="routes"><a href="/"><code>/</code></a><a href="/about"><code>/about</code></a><code>/architecture</code><a href="/api-sample"><code>/api-sample</code></a></dd>
         <dt>Discovery</dt><dd class="routes"><a href="/llms.txt"><code>/llms.txt</code></a></dd>
       </dl>
-      <p class="why">One route does the work, and everything else is a real 404. Discovery is for LLMs and agents, not the app itself. The API is <b>for the game page only</b>. Its <code>fetch()</code> sends <code>Sec-Fetch-Site: same-origin</code>; a browser tab, another site or <code>curl</code> doesn't, and gets the same 404 page as any missing path (older browsers fall back to a same-host <code>Referer</code>). There are no CORS headers, so other sites can't read it either. Headers can be forged, so this keeps casual callers out rather than locking the door. To see the response shape, the <a href="/api-sample">sample response</a> page shows a saved copy. The router is JavaScript because most of the 404s go to scanners, and answering those in wasm on a freshly started Worker often passed the free plan's 10 ms of CPU. Moving it out of Rust on 2026-12-23 <b>halved the wasm</b>, from 535 KB to 264 KB, and requests over the limit fell from 11.4% (34 of 299, the 7 days before) to 0.6% (1 of 170, the 3 days after). Building the JSON here too, and changing the build tool, took the wasm down to 76 KB.</p>
+      <p class="why">One route does the work, and everything else is a real 404. Discovery is for LLMs and agents, not the app itself. The API is <b>for the game page only</b>. Its <code>fetch()</code> sends <code>Sec-Fetch-Site: same-origin</code>; a browser tab, another site or <code>curl</code> doesn't, and gets the same 404 page as any missing path (older browsers fall back to a same-host <code>Referer</code>). There are no CORS headers, so other sites can't read it either. Headers can be forged, so this keeps casual callers out rather than locking the door. To see the response shape, the <a href="/api-sample">sample response</a> page shows a saved copy. The router is JavaScript because most of the 404s go to scanners, and answering those in wasm on a freshly started Worker often passed the free plan's 10 ms of CPU. It also made the wasm much smaller: see <a href="#wasm-size">how the wasm shrank</a>.</p>
     </article>
 
     <article class="card layer">
@@ -151,6 +151,18 @@
         <dt>Hostname</dt><dd>Custom domain only. <code>sudoku.eswat2.app</code> is a Workers Custom Domain, so Cloudflare manages its DNS and certificate. The workers.dev address and Preview URLs are off.</dd>
         <dt>Wasm</dt><dd>Not Containers: it fits the free plan. A freshly started Worker loads the wasm before it answers, which adds a few milliseconds of CPU. Containers could have run the old Actix binary unchanged, but need the paid plan. Before the port it lived on Heroku until the free tier ended in 2022. A serverless copy still runs on Vercel.</dd>
       </dl>
+    </article>
+
+    <article class="card" id="wasm-size">
+      <div class="card-head">
+        <div class="who"><span class="order">History · December 2026</span><h2>How the wasm shrank</h2><span class="title">Same puzzles, same API response, 86% less wasm</span></div>
+      </div>
+      <dl>
+        <dt>535 KB</dt><dd><b>Rust did everything</b>: routing, 404s, JSON and puzzles.</dd>
+        <dt>264 KB</dt><dd><b>Dec 23: routing moved to JavaScript.</b> The goal was CPU, not size: scanners were running the wasm just to get a 404. Requests over the free plan's 10 ms fell from 11.4% (34 of 299, the 7 days before) to 0.6% (1 of 170, the 3 days after).</dd>
+        <dt>76 KB</dt><dd><b>Dec 26: Rust only makes puzzles.</b> The JSON moved to JavaScript too, so the <code>worker</code>, <code>serde_json</code> and <code>base64</code> crates went, and <code>wasm-pack</code> replaced <code>worker-build</code>. Each of the two changes accounts for roughly half of the drop.</dd>
+      </dl>
+      <p class="why">Halving it was a side effect. The second step came from asking <b>what Rust was still needed for</b>, and the answer was only the puzzles. Players won't notice, because the wasm stays on Cloudflare and never reaches the browser. The gain is simpler code: 83 packages in <code>Cargo.lock</code> instead of 137, and a clean line between making puzzles and serving them.</p>
     </article>
   </main>
 
