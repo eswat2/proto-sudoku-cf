@@ -12,7 +12,7 @@
     />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <!-- A hash of the script below; scripts/build-id.sh writes it. -->
-    <meta name="build" content="4945fe63" />
+    <meta name="build" content="182555b2" />
     <title>proto-sudoku</title>
     <style>
       /* A muted page with the game on a white card. The component has no
@@ -106,9 +106,12 @@
         // segment is the one that made the puzzle on the board.
         const ENGINES = { rust: "Rust", blood: "Blood" }
 
-        // A puzzle's number, as in src/seed.js. A link to /?seed=... opens it.
+        // A puzzle's number, as in src/seed.js. A link to /?seed=... opens it,
+        // made in Rust unless the link adds &engine=blood.
         const SEED = /^[0-9a-hjkmnp-tv-z]{8}$/
-        const linked = new URL(location).searchParams.get("seed")?.toLowerCase()
+        const query = new URL(location).searchParams
+        const linked = query.get("seed")?.toLowerCase()
+        const linkedEngine = query.get("engine")?.toLowerCase()
         const clearLink = () => {
           if (location.search) history.replaceState(null, "", location.pathname)
         }
@@ -206,32 +209,42 @@ button{white-space:nowrap;border-radius:.375rem;border:1px solid #4e5964;font-we
               }
             }
             this.render()
-            if (linked !== undefined) this.open(linked)
+            if (linked !== undefined) this.open(linked, linkedEngine)
           }
 
           // Opens the puzzle in the link, but asks first if that would replace
-          // a game with entries in it.
-          open(seed) {
+          // a game with entries in it. The same puzzle in the other language is
+          // the same board, so it's only fetched if nothing has been entered.
+          open(seed, engine) {
+            const named = Object.hasOwn(ENGINES, engine ?? "")
+            const same =
+              seed === this.seed &&
+              (!named || ENGINES[engine] === this.madeBy || this.entries().length)
+            if (!named) engine = "rust"
             if (!SEED.test(seed)) {
               clearLink()
               if (!this.list.length) this.error = "That puzzle link isn't valid."
               else this.note = "That puzzle link isn't valid."
-            } else if (seed === this.seed) clearLink()
-            else if (this.inProgress()) this.offer = seed
-            else return this.refresh("rust", seed)
+            } else if (same) clearLink()
+            else if (this.inProgress()) this.offer = { seed, engine }
+            else return this.refresh(engine, seed)
             this.render()
           }
 
+          entries() {
+            return this.list.filter((c) => !c.clue && c.key !== ".")
+          }
+
           inProgress() {
-            const mine = this.list.filter((c) => !c.clue)
             return (
-              mine.some((c) => c.key !== ".") &&
-              mine.some((c) => c.key !== c.value)
+              this.entries().length > 0 &&
+              this.list.some((c) => c.key !== c.value)
             )
           }
 
           async copyLink(el) {
-            const link = `${location.origin}/?seed=${this.seed}`
+            const engine = this.madeBy === ENGINES.blood ? "&engine=blood" : ""
+            const link = `${location.origin}/?seed=${this.seed}${engine}`
             let said = "link copied"
             try {
               await navigator.clipboard.writeText(link)
@@ -378,7 +391,7 @@ button{white-space:nowrap;border-radius:.375rem;border:1px solid #4e5964;font-we
             } else if (el.dataset.key) this.input(el.dataset.key)
             else if (el.classList.contains("check")) this.check()
             else if (el.classList.contains("seed")) return this.copyLink(el)
-            else if (el.classList.contains("open")) return this.refresh("rust", this.offer)
+            else if (el.classList.contains("open")) return this.refresh(this.offer.engine, this.offer.seed)
             else if (el.classList.contains("keep")) {
               this.offer = undefined
               clearLink()
@@ -461,7 +474,7 @@ button{white-space:nowrap;border-radius:.375rem;border:1px solid #4e5964;font-we
               (solved ? alert("You solved the puzzle!!") : "") +
               (this.note ? alert(esc(this.note)) : "") +
               (this.offer
-                ? `<div class="offer"><p>This link opens puzzle #${this.offer} and replaces your current game.</p><button class="open">Open it</button><button class="keep">Keep my game</button></div>`
+                ? `<div class="offer"><p>This link opens puzzle #${this.offer.seed} and replaces your current game.</p><button class="open">Open it</button><button class="keep">Keep my game</button></div>`
                 : "")
           }
         }

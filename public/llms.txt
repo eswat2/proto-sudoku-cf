@@ -27,7 +27,8 @@ file instead of scraping it.
 - Every puzzle has a seed of 8 characters, shown beside the buttons as
   `#k3f9x2ab`. A seed always gives the same puzzle, in either language.
 - To share a puzzle, link to it: https://sudoku.eswat2.app/?seed=k3f9x2ab opens
-  that one. Clicking the seed in the game copies its link. If a game is in
+  that one, made in Rust. Add `&engine=blood` to have Blood make it: the board is
+  the same. Clicking the seed in the game copies its link. If a game is in
   progress, the page asks before replacing it.
 - No server-side state. The browser checks the board itself: Check clears
   wrong entries and keeps right ones. The puzzle and every entry are saved

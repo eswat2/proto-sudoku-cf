@@ -130,7 +130,7 @@ BLOOD=/path/to/blood bash scripts/build-blood.sh
 | **ref** | _the base64 encoded solution to the puzzle_ |
 | **tag** | _the platform serving the api_ |
 | **engine** | _the language that made the puzzle: `rust` or `blood`_ |
-| **seed** | _the puzzle's number: 8 characters, digits and lower-case letters without i, l, o and u (`src/seed.js`). the same seed always gives the same puzzle, so `/?seed=k3f9x2ab` is a link to it_ |
+| **seed** | _the puzzle's number: 8 characters, digits and lower-case letters without i, l, o and u (`src/seed.js`). the same seed always gives the same puzzle, so `/?seed=k3f9x2ab` is a link to it. the link opens in Rust unless it adds `&engine=blood`_ |
 
 > `metrics.nanos` was dropped in the Workers port: Workers freezes the clock while code runs, so timings always read 0. Use `cargo bench` instead.
 
