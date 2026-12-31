@@ -55,7 +55,7 @@ npx wrangler@4 triggers deploy
 | `/llms.txt` | _`public/llms.txt`, notes for AI clients_ |
 | `/favicon.svg`, `/favicon.ico` | _the icon; the `.ico` is a 32px render of the svg_ |
 | `/api-sample` | _`public/api-sample.html`, a saved `/api/puzzle` response with what each field means_ |
-| `/api/puzzle` | _a new puzzle and its solution, for the page only: other callers get the 404 page. `?engine=blood` asks the Blood version; anything else gets Rust_ |
+| `/api/puzzle` | _a new puzzle and its solution, for the page only: other callers get the 404 page. `?engine=blood` asks the Blood version; anything else gets Rust. `?seed=k3f9x2ab` asks for that puzzle; text that isn't a seed gets a 400_ |
 | any other path | _404, with `public/404.html` as the body, `no-store` and `noindex`_ |
 
 static files win over the Worker: any path matching a file in `public/` never runs the Worker. for the rest, `src/index.js` does the routing and builds the JSON in plain JavaScript, and only a puzzle request runs the wasm, which returns the puzzle and its solution as one string. methods other than `GET` and `HEAD` get 405.
@@ -78,7 +78,7 @@ one algorithm, two languages, and no sudoku library. the files match one to one:
 
 | Rust | Blood | What it does |
 | :--- | :--- | :--- |
-| `src/generate.rs` | `blood/generate.blood` | _makes a puzzle from a 64-bit seed: fill a board at random, then remove clues in symmetric pairs while one solution remains_ |
+| `src/generate.rs` | `blood/generate.blood` | _makes a puzzle from a numeric seed: fill a board at random, then remove clues in symmetric pairs while one solution remains_ |
 | `src/bands.rs` | `blood/bands.blood` | _the solver: a 27-bit mask per digit for every three rows, and a table of the six patterns a digit can follow in them_ |
 | `src/board.rs` | `blood/board.blood` | _a simpler board, used for the random fill_ |
 | `src/lib.rs` | `blood/export.blood` | _`puzzle_line(seed)`, the one function JavaScript calls_ |
@@ -88,6 +88,7 @@ the same seed gives the same puzzle in both. to check that, and the puzzles them
 ```
 cargo test                       # against a separate, much simpler solver
 node scripts/check-engines.mjs   # rust and blood agree on 10,000 seeds (after a build)
+node scripts/check-seeds.mjs     # the 8-character seeds are valid and don't collide
 ```
 
 wasm, timed in Node on an M1, including the string but not the JSON:
@@ -110,14 +111,15 @@ BLOOD=/path/to/blood bash scripts/build-blood.sh
 {
   "metrics": {
     "counts": {
-      "blanks": 52,
-      "clues": 29
+      "blanks": 54,
+      "clues": 27
     }
   },
-  "puzzle": "51..6...28.2......6..3.8.9.4..9..8.........5.1564............192...9...8...54....",
-  "ref": "NTE5NzY0MzgyODMyMTU5NjQ3Njc0MzI4MTk1NDI3OTM1ODYxOTgzMjE2NzU0MTU2NDg3OTIzMzY1ODcyNDE5MjQxNjkzNTc4Nzk4NTQxMjM2",
+  "puzzle": ".7...3.....196...49.84.....8.7...3..1...3...8..4...7.9.....81.22...476.....3...4.",
+  "ref": "NDcyMTgzNTk2NTMxOTYyODc0OTY4NDc1MjMxODk3MjE0MzY1MTU2NzM5NDI4MzI0ODU2NzE5NzQzNjk4MTUyMjE5NTQ3NjgzNjg1MzIxOTQ3",
   "tag": "cloudflare",
-  "engine": "rust"
+  "engine": "rust",
+  "seed": "k3f9x2ab"
 }
 ```
 
@@ -128,6 +130,7 @@ BLOOD=/path/to/blood bash scripts/build-blood.sh
 | **ref** | _the base64 encoded solution to the puzzle_ |
 | **tag** | _the platform serving the api_ |
 | **engine** | _the language that made the puzzle: `rust` or `blood`_ |
+| **seed** | _the puzzle's number: 8 characters, digits and lower-case letters without i, l, o and u (`src/seed.js`). the same seed always gives the same puzzle, so `/?seed=k3f9x2ab` is a link to it_ |
 
 > `metrics.nanos` was dropped in the Workers port: Workers freezes the clock while code runs, so timings always read 0. Use `cargo bench` instead.
 
@@ -141,7 +144,7 @@ times `solve` and `puzzle_line` (the whole job) natively with [criterion][criter
 
 ## developer notes:
 
-the game is `public/index.html`: one `<proto-sudoku>` custom element with Shadow DOM, plain CSS and an inline script; the file is about 8 KB compressed, and a cold load of the live page is about 9.4 KB with headers and favicon. there's nothing to build or bump: edit the file, then restart `npx wrangler@4 dev` (it keeps stale ETags for edited files, so a browser can keep the old page). the toolbar shows `id-<hash>`, a hash of the page's code; `bash scripts/build-id.sh [url]` prints the same id for the file or any server. it reproduces the look and behaviour of the [proto-sudoku-wc][proto-sudoku-wc] Stencil component the page used to load from jsDelivr (about 48 KB in seven requests), down to its saved-game keys, so games in progress carry over.
+the game is `public/index.html`: one `<proto-sudoku>` custom element with Shadow DOM, plain CSS and an inline script; the file is about 8 KB compressed, and a cold load of the live page is about 10 KB with headers and favicon. there's nothing to build or bump: edit the file, then restart `npx wrangler@4 dev` (it keeps stale ETags for edited files, so a browser can keep the old page). the toolbar shows `id-<hash>`, a hash of the page's code; `bash scripts/build-id.sh [url]` prints the same id for the file or any server. it reproduces the look and behaviour of the [proto-sudoku-wc][proto-sudoku-wc] Stencil component the page used to load from jsDelivr (about 48 KB in seven requests), down to its saved-game keys, so games in progress carry over.
 
 to check for updates (changes nothing):
 

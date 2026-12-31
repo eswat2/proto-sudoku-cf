@@ -10,16 +10,16 @@
 //   done
 //
 // BASE overrides the dev server URL (default http://localhost:8787).
-// Loads a fresh puzzle, fills part of it in with the solution, picks an empty
-// cell, then fills the rest and presses Check ?. The toolbar's id-<hash> label
-// is hidden in every shot: it changes with each code change, and a stale id in
-// a screenshot would only confuse anyone comparing it with their own toolbar.
+// Opens the puzzle at SEED, so the shots show the same board every time, fills
+// part of it in with the solution, picks an empty cell, then fills the rest and
+// presses Check ?.
 import { spawn } from 'node:child_process';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const BASE = process.env.BASE || 'http://localhost:8787';
+const SEED = 'k3f9x2ab'; // also the puzzle in api-sample.html, the README and llms.txt
 const OUT = process.argv[2];
 if (!OUT) { console.error('usage: node scripts/capture-about.mjs <out-dir>'); process.exit(1); }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -74,11 +74,8 @@ const HELPERS = `
 const run = (body) => evaluate(`(async () => { ${HELPERS} ${body} })()`);
 
 // Screenshot just the component, with a little margin.
-// Each render replaces the toolbar, so the id label is hidden again per shot.
-// visibility keeps its space, so the layout matches the live page.
 async function shot(name) {
-  const box = await run(`root().querySelector('.build')?.style.setProperty('visibility', 'hidden');
-    const r = root().querySelector('#app').getBoundingClientRect();
+  const box = await run(`const r = root().querySelector('#app').getBoundingClientRect();
     return { x: r.x, y: r.y, width: r.width, height: r.height };`);
   const pad = 16;
   const { data } = await send('Page.captureScreenshot', {
@@ -94,11 +91,10 @@ await send('Emulation.setDeviceMetricsOverride', { width: 420, height: 720, devi
 await send('Page.navigate', { url: BASE + '/' });
 await sleep(1500);
 await run(`localStorage.clear(); return true;`);
-await send('Page.navigate', { url: BASE + '/' });
-await sleep(1500);
+await send('Page.navigate', { url: `${BASE}/?seed=${SEED}` });
+await sleep(2000);
 
-// 1. A fresh puzzle.
-await run(`root().querySelector('.new').click(); await wait(1500); return true;`);
+// 1. A new puzzle.
 await shot('new');
 
 // 2. Part-way through: about a third of the blanks filled, one empty cell picked.
@@ -108,9 +104,15 @@ const picked = await run(`
   const early = blanks.filter((i) => Math.floor(i / 9) < 3 || i % 9 < 2);
   await fill(early);
   const rest = blanks.filter((i) => !early.includes(i));
-  const pick = rest.find((i) => Math.floor(i / 9) === 4) ?? rest[0];
-  cell(pick).click(); await wait(300);
-  return pick;`);
+  // Near the middle, with two or three digits to choose from.
+  rest.sort((a, b) => Math.abs(a - 40) - Math.abs(b - 40));
+  for (const i of rest) {
+    cell(i).click(); await wait(100);
+    const digits = q('.keys button').map((b) => b.textContent);
+    if (digits.length === 2 || digits.length === 3) return i + ', digits ' + digits.join(' ');
+    cell(i).click(); await wait(30);
+  }
+  throw new Error('no cell with two or three digits');`);
 console.log('picked cell', picked);
 await shot('pick');
 

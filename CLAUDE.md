@@ -65,6 +65,8 @@ links in anything committed here: code, docs, commit messages.
   (`cargo bench`), run natively.
 - `tests/puzzles.rs`: checks puzzles with a separate, simple solver.
 - `scripts/check-engines.mjs`: checks that both languages make the same puzzles.
+- `scripts/check-seeds.mjs`: checks the seed text in `src/seed.js`.
+- `scripts/build-id.sh`: works out the page's build id; `--stamp` writes it.
 - `scripts/build-blood.sh`: rebuilds `blood/puzzle.wasm`; needs Blood 0.0.28.
 - `scripts/deploy.sh`: the only way to deploy (see below).
 - `scripts/update.sh`: the daily dependency update (see "Commands").
@@ -131,7 +133,8 @@ The build needs the wasm target (`rustup target add wasm32-unknown-unknown`).
 
 ## The API
 
-- Keep the `/api/puzzle` JSON shape: `metrics.counts`, `puzzle`, `ref`, `tag`, `engine`.
+- Keep the `/api/puzzle` JSON shape: `metrics.counts`, `puzzle`, `ref`, `tag`, `engine`,
+  `seed`.
   The page and saved games depend on it. If it changes, regenerate
   the JSON in `public/api-sample.html` and the examples in `llms.txt` and the README.
 - To call it locally: `curl -H 'Sec-Fetch-Site: same-origin' localhost:8787/api/puzzle`.
@@ -139,13 +142,17 @@ The build needs the wasm target (`rustup target add wasm32-unknown-unknown`).
   code runs, so timers read 0, and `std::time::Instant` panics in wasm.
   Timings live in `cargo bench`.
 - `tag` is `"cloudflare"`. `engine` says which language made the puzzle.
+- `seed` is text, 8 characters from `src/seed.js` (40 bits), because a 64-bit
+  number would be rounded in JSON. **A seed must always give the same puzzle**:
+  people have links to them. A change to the generator that alters its output
+  breaks those links; `tests/puzzles.rs` fails if seed 42 (`0000001a`) changes.
 
 ## The page
 
 - `public/index.html` is the whole game: one `<proto-sudoku>` custom element
   with Shadow DOM, plain CSS and an inline script. No build step, no
   dependencies, no CDN. Edit it directly. The file is about 8 KB compressed;
-  a cold load of the live page is about 9.4 KB with headers and favicon.
+  a cold load of the live page is about 10 KB with headers and favicon.
 - It reproduces the Stencil component `proto-sudoku-wc` (MIT) that the page
   used to load from jsDelivr. **Keep it looking and behaving like that component**:
   - The look is Stencil's Tailwind classes written out as plain CSS. There's
@@ -188,16 +195,23 @@ The build needs the wasm target (`rustup target add wasm32-unknown-unknown`).
   failed fetch) the board draws 81 blank cells, where Stencil left a bare
   rectangle. The welcome line shows only then, not during play. `.alerts`
   keeps a 32px `min-height` (one alert) so the page doesn't jump when it goes.
-- The toolbar's bottom-right label, where Stencil showed its Tailwind
-  version, reads `id-<hash>`: the first 8 hex characters of a SHA-256 of
-  the inline script, computed in the browser. It changes whenever the code
-  does, so it shows which version a browser is running. Compare it with
-  `scripts/build-id.sh`.
+- **A fifth deliberate difference:** where Stencil showed its Tailwind version,
+  the toolbar shows the puzzle's seed, `#k3f9x2ab`. Clicking it copies a link,
+  `/?seed=k3f9x2ab`, which opens that puzzle. The link always asks for Rust,
+  since both languages give the same board. If a game has entries in it, the
+  page asks before replacing it. The query goes once the link has been handled,
+  so a reload keeps your game. Older saves have no seed and show none.
+- Blood's filled half is a deep red (`#a4161a`), not the bright `#ff4136`, which
+  already means delete and is too light behind white text.
+- **After changing the inline script, run `bash scripts/build-id.sh --stamp`.**
+  It writes the first 8 hex characters of the script's SHA-256 into
+  `<meta name="build">` and the About page's footer. `scripts/deploy.sh`
+  refuses a stale stamp. `scripts/build-id.sh <url>` prints what a server has.
 - **Restart `npx wrangler@4 dev` after editing anything in `public/`.**
   Wrangler 4.161 serves the edited file but keeps the ETag it computed at
   startup, so a browser that already has the page gets `304 Not Modified`
-  and keeps running the old copy, even on a normal reload. If the id
-  label doesn't match `bash scripts/build-id.sh`, this is why. Deploys
+  and keeps running the old copy, even on a normal reload. If the page's
+  `<meta name="build">` doesn't match `bash scripts/build-id.sh`, this is why. Deploys
   aren't affected: assets are hashed again on upload.
 - Cells keep Stencil's `cell-<n>` class; `scripts/capture-about.mjs` uses it.
 - It fetches the relative `/api/puzzle`, so the page works on any hostname

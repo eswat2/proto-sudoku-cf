@@ -38,7 +38,7 @@
       <figure class="sysmap">
         <svg class="wide" viewBox="0 0 760 228" role="img" aria-labelledby="sw-t sw-d">
           <title id="sw-t">System map of proto-sudoku</title>
-          <desc id="sw-d">In the browser, the proto-sudoku component in index.html keeps the game in localStorage. The page itself is a static file from public/ on Cloudflare, served without running the Worker. Each new puzzle is a GET /api/puzzle, which reaches the Worker: a small JavaScript router in src/index.js checks the request came from the page and asks for a puzzle from one of two WebAssembly modules, Rust or Blood, whichever the player chose. Its puzzle_line() makes one from a random seed, and the router returns it as JSON. Nothing is stored on the server.</desc>
+          <desc id="sw-d">In the browser, the proto-sudoku component in index.html keeps the game in localStorage. The page itself is a static file from public/ on Cloudflare, served without running the Worker. Each new puzzle is a GET /api/puzzle, which reaches the Worker: a small JavaScript router in src/index.js checks the request came from the page and asks for a puzzle from one of two WebAssembly modules, Rust or Blood, whichever the player chose. Its puzzle_line() makes one from a seed, and the router returns it as JSON. Nothing is stored on the server.</desc>
           <defs><marker id="sw-a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path class="head" d="M0 0L8 4L0 8z"/></marker><marker id="sw-p" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path class="head path" d="M0 0L8 4L0 8z"/></marker></defs>
           <rect class="zone" x="0" y="8" width="220" height="212" rx="12"/><text class="zone-label" x="16" y="30">BROWSER</text>
           <rect class="node" x="16" y="44" width="188" height="60" rx="8"/><text class="name" x="30" y="65">&lt;proto-sudoku&gt;</text><text x="30" y="81">index.html · inline</text><text x="30" y="96">board · store</text>
@@ -57,7 +57,7 @@
         </svg>
         <svg class="tall" viewBox="0 0 340 460" role="img" aria-labelledby="st-t st-d">
           <title id="st-t">System map of proto-sudoku</title>
-          <desc id="st-d">In the browser, the proto-sudoku component in index.html keeps the game in localStorage. The page itself is a static file from public/ on Cloudflare, served without running the Worker. Each new puzzle is a GET /api/puzzle, which reaches the Worker: a small JavaScript router in src/index.js checks the request came from the page and asks for a puzzle from one of two WebAssembly modules, Rust or Blood, whichever the player chose. Its puzzle_line() makes one from a random seed, and the router returns it as JSON. Nothing is stored on the server.</desc>
+          <desc id="st-d">In the browser, the proto-sudoku component in index.html keeps the game in localStorage. The page itself is a static file from public/ on Cloudflare, served without running the Worker. Each new puzzle is a GET /api/puzzle, which reaches the Worker: a small JavaScript router in src/index.js checks the request came from the page and asks for a puzzle from one of two WebAssembly modules, Rust or Blood, whichever the player chose. Its puzzle_line() makes one from a seed, and the router returns it as JSON. Nothing is stored on the server.</desc>
           <defs><marker id="st-a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path class="head" d="M0 0L8 4L0 8z"/></marker><marker id="st-p" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path class="head path" d="M0 0L8 4L0 8z"/></marker></defs>
           <rect class="zone" x="4" y="4" width="332" height="152" rx="12"/><text class="zone-label" x="20" y="26">BROWSER</text>
           <rect class="node" x="44" y="36" width="276" height="46" rx="8"/><text class="name" x="58" y="55">&lt;proto-sudoku&gt;</text><text x="58" y="72">index.html · board · store</text>
@@ -84,11 +84,11 @@
         <div class="chips"><span class="chip quiet">No build step</span></div>
       </div>
       <dl>
-        <dt>&lt;proto-sudoku&gt;</dt><dd>The whole game. A vanilla custom element in its own Shadow DOM, with plain CSS: the board, the digit buttons, the Rust and Blood button that makes a new puzzle, Check ? and the status line. It calls the relative path <code>/api/puzzle</code>.</dd>
+        <dt>&lt;proto-sudoku&gt;</dt><dd>The whole game. A vanilla custom element in its own Shadow DOM, with plain CSS: the board, the digit buttons, the Rust and Blood button that makes a new puzzle, Check ?, the puzzle's seed and the status line. It calls the relative path <code>/api/puzzle</code>.</dd>
         <dt>store</dt><dd>State in memory. Holds the 81 cells, the picked cell and its peers (row, column, box), and the legal digits for it. Decodes <code>ref</code> once, so Check compares every entry locally, with no second request.</dd>
         <dt>localStorage</dt><dd>Survives a reload. The puzzle, the picked cell, and every entry, saved as you make it, so a reload keeps the board as you left it.</dd>
       </dl>
-      <p class="why">The whole game is inline in <code>index.html</code>, with no framework, no dependencies and no build step: <b>about 8 KB compressed</b>. A cold load of the live page is about 9.4 KB, favicon and headers included. It replaced the Stencil component <code>proto-sudoku-wc</code>, which took about 48 KB in seven requests, mostly from jsDelivr, and it keeps that component's look, behaviour and saved-game keys. The toolbar shows <code>id-</code> and a short hash of the page's code, so you can tell at a glance which version a browser is running.</p>
+      <p class="why">The whole game is inline in <code>index.html</code>, with no framework, no dependencies and no build step: <b>about 8 KB compressed</b>. A cold load of the live page is about 10 KB, favicon and headers included. It replaced the Stencil component <code>proto-sudoku-wc</code>, which took about 48 KB in seven requests, mostly from jsDelivr, and it keeps that component's look, behaviour and saved-game keys. A short hash of the page's code is in its <code>&lt;meta name="build"&gt;</code> and on the <a href="/about">About</a> page, to tell which version is running.</p>
     </article>
 
     <article class="card layer">
@@ -122,7 +122,8 @@
         <div class="chips"><span class="chip ok">No sudoku library</span></div>
       </div>
       <dl>
-        <dt>Export</dt><dd><code>puzzle_line(seed)</code>, the one function JavaScript calls. It returns 162 characters: the puzzle's 81, then the solution's 81. JavaScript supplies a random 64-bit seed.</dd>
+        <dt>Export</dt><dd><code>puzzle_line(seed)</code>, the one function JavaScript calls. It returns 162 characters: the puzzle's 81, then the solution's 81. JavaScript supplies the seed.</dd>
+        <dt>Seed</dt><dd>Every puzzle has one, 8 characters such as <code>k3f9x2ab</code>, which is about a trillion puzzles. The same seed always gives the same puzzle, in either language, so <a href="/?seed=k3f9x2ab"><code>/?seed=k3f9x2ab</code></a> is a link to one, with nothing stored to make it work.</dd>
         <dt>Generate</dt><dd>Fill an empty board at random, then take clues away in pairs, half a turn apart, for as long as one solution remains. What's left is symmetric, and no pair can be spared.</dd>
         <dt>Solve</dt><dd>Checking for that one solution, up to 41 times a puzzle, is most of the work. Each digit gets a 27-bit mask for every three rows, so one operation covers 27 cells. In three rows a digit's places must follow one of six patterns, so a small table shows at once which cells are still possible.</dd>
         <dt>Rust</dt><dd>The default. <code>wasm-pack build --release</code>, with <code>wasm-opt</code> from the <code>binaryen</code> npm package and LTO. The solver has no <code>unsafe</code> code.</dd>
@@ -146,8 +147,8 @@
         <div class="chips"><span class="chip ok">Stateless</span></div>
       </div>
       <dl>
-        <dt>Response</dt><dd><code>/api/puzzle</code>: <code>puzzle</code> (81 characters, dots for blanks), <code>ref</code> (the solution in base64), <code>metrics</code> (blanks and clues), <code>tag</code> (<code>"cloudflare"</code>) and <code>engine</code> (<code>"rust"</code> or <code>"blood"</code>), saved by the component.</dd>
-        <dt>Saved</dt><dd><code>localStorage</code>, under <code>proto-sudoku::</code>: <code>data</code> (the response), <code>inputs</code> (your entries) and <code>pick</code> (the selected cell). The language is part of <code>data</code>, so the button always shows who made the puzzle on the board.</dd>
+        <dt>Response</dt><dd><code>/api/puzzle</code>: <code>puzzle</code> (81 characters, dots for blanks), <code>ref</code> (the solution in base64), <code>metrics</code> (blanks and clues), <code>tag</code> (<code>"cloudflare"</code>), <code>engine</code> (<code>"rust"</code> or <code>"blood"</code>) and <code>seed</code>, saved by the component.</dd>
+        <dt>Saved</dt><dd><code>localStorage</code>, under <code>proto-sudoku::</code>: <code>data</code> (the response), <code>inputs</code> (your entries) and <code>pick</code> (the selected cell). The language and the seed are part of <code>data</code>, so what the page shows always matches the board.</dd>
       </dl>
       <p class="why">The solution ships with the puzzle <b>on purpose</b>: it's a casual game, and checking in the browser beats a round trip. Base64 hides the answer from a glance; it doesn't protect it.</p>
     </article>
