@@ -28,3 +28,10 @@ footer p{margin:.5rem 0 0}
 .sysmap .head.path{fill:var(--pre)}
 .card.layer{border-left:3px solid var(--pre)}
 .card.layer .order{color:var(--pre)}
+
+/* The generator's size and speed table. */
+.table-scroll { overflow-x: auto; margin-top: 16px; }
+.compare { width: 100%; border-collapse: collapse; font-size: 14px; }
+.compare th, .compare td { padding: 9px 14px 9px 0; border-bottom: 1px solid var(--rule-soft); text-align: left; white-space: nowrap; }
+.compare th { font-family: var(--mono); font-size: 11px; font-weight: 500; color: var(--faint); }
+.compare td + td { font-family: var(--mono); font-size: 13px; }

@@ -316,7 +316,7 @@
 
   <div class="sample">
     <div class="panel">
-      <div class="panel-head"><span>GET /api/puzzle</span><span class="status">200 · application/json</span></div>
+      <div class="panel-head"><span>GET /api/puzzle?engine=rust</span><span class="status">200 · application/json</span></div>
       <pre class="json">{
   <span class="k">&quot;metrics&quot;</span>: {
     <span class="k">&quot;counts&quot;</span>: {
@@ -326,7 +326,8 @@
   },
   <span class="k">&quot;puzzle&quot;</span>: <span class="s">&quot;4.9...6.....6.9.152...487...1......6.4..5..8.7......3...896...713.7.5.....7...8.1&quot;</span>,
   <span class="k">&quot;ref&quot;</span>: <span class="s">&quot;NDU5MTczNjI4ODczNjI5NDE1MjYxNTQ4NzkzMzEyODk0NTc2OTQ2MzU3MTgyNzg1MjE2OTM0NTI4OTYxMzQ3MTM0Nzg1MjY5Njk3NDMyODUx&quot;</span>,
-  <span class="k">&quot;tag&quot;</span>: <span class="s">&quot;cloudflare&quot;</span>
+  <span class="k">&quot;tag&quot;</span>: <span class="s">&quot;cloudflare&quot;</span>,
+  <span class="k">&quot;engine&quot;</span>: <span class="s">&quot;rust&quot;</span>
 }</pre>
     </div>
     <div class="panel">
@@ -336,6 +337,7 @@
         <div><dt>ref</dt><dd>The solution as 81 digits, base64-encoded. The browser checks your entries against it, so Check needs no second request.</dd></div>
         <div><dt>metrics.counts</dt><dd>How many cells are blank and how many are clues. The two always add up to 81.</dd></div>
         <div><dt>tag</dt><dd>The platform that served the response: <code>"cloudflare"</code>.</dd></div>
+        <div><dt>engine</dt><dd>The language that made the puzzle: <code>"rust"</code> or <code>"blood"</code>. The game asks for one with <code>?engine=</code>.</dd></div>
       </dl>
     </div>
   </div>
@@ -350,7 +352,7 @@
 
   <footer class="site">
     <a class="brand" href="/"><span class="dot"></span>proto-sudoku</a>
-    <div class="fine"><a href="/">Play now</a> · <a href="/about">About</a> · <a href="/architecture">Architecture</a> · <a href="/llms.txt">llms.txt</a> · <a href="https://github.com/eswat2/proto-sudoku-cf">Source (AGPL-3.0)</a> · <a href="https://eswat2.app">eswat2.app</a></div>
+    <div class="fine"><a href="/">Play now</a> · <a href="/about">About</a> · <a href="/architecture">Architecture</a> · <a href="/llms.txt">llms.txt</a> · <a href="https://github.com/eswat2/proto-sudoku-cf">Source (MIT)</a> · <a href="https://eswat2.app">eswat2.app</a></div>
   </footer>
 </div>
 </body>

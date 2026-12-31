@@ -1,8 +1,8 @@
 # proto-sudoku
 
 > Classic 9x9 sudoku in the browser, by Richard Hess. Single player. No
-> accounts, no signup step and no key. Puzzles come from a Rust API compiled
-> to WebAssembly on Cloudflare Workers.
+> accounts, no signup step and no key. Puzzles come from our own generator,
+> written in Rust and in Blood, compiled to WebAssembly on Cloudflare Workers.
 
 The page at / is a single-file web component (`<proto-sudoku>`, plain
 JavaScript, no build) and renders nothing useful without JavaScript. Use this
@@ -19,15 +19,17 @@ file instead of scraping it.
 ## How it works
 
 - One Cloudflare Worker. Static files are served by Workers Static Assets;
-  a small JavaScript router answers the API, and Rust compiled to WebAssembly
-  (wasm-bindgen and the sudoku crate) makes the puzzles.
+  a small JavaScript router answers the API, and WebAssembly makes the puzzles.
+- The generator and solver are our own, written twice: in Rust and in Blood, a
+  young systems language. The player picks one. A seed gives the same puzzle in
+  both, and if Blood ever fails, Rust makes the puzzle.
 - No server-side state. The browser checks the board itself: Check clears
   wrong entries and keeps right ones. The puzzle and every entry are saved
   in localStorage.
 
 ## API
 
-The game fetches `GET /api/puzzle`, a new puzzle with a unique solution on
+The game fetches `GET /api/puzzle?engine=rust` (or `blood`), a new puzzle with a unique solution on
 every call. It answers only the game page (same-origin `fetch`); a direct
 request, from a browser tab, another site or curl, gets a 404, and there are
 no CORS headers. A saved response, field by field, is on the
@@ -38,7 +40,8 @@ no CORS headers. A saved response, field by field, is on the
   "metrics": { "counts": { "blanks": 52, "clues": 29 } },
   "puzzle": "51..6...28.2......6..3.8.9.4..9..8.........5.1564............192...9...8...54....",
   "ref": "NTE5NzY0MzgyODMy...",
-  "tag": "cloudflare"
+  "tag": "cloudflare",
+  "engine": "rust"
 }
 ```
 
@@ -47,11 +50,12 @@ no CORS headers. A saved response, field by field, is on the
 - ref: the solution as 81 digits, base64-encoded.
 - metrics.counts: the number of blanks and clues.
 - tag: the platform that served the response.
+- engine: the language that made the puzzle, `rust` or `blood`.
 
 ## Source
 
 - [eswat2/proto-sudoku-cf](https://github.com/eswat2/proto-sudoku-cf): the
-  Worker and this site, AGPL-3.0-or-later (it links the AGPL sudoku crate)
+  Worker and this site, MIT
 
 ## Optional
 

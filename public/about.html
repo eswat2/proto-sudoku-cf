@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>About proto-sudoku</title>
-<meta name="description" content="proto-sudoku on Cloudflare: classic 9×9 sudoku in the browser, with fresh puzzles from a Rust API compiled to WebAssembly. No accounts and no key.">
+<meta name="description" content="proto-sudoku on Cloudflare: classic 9×9 sudoku in the browser, with fresh puzzles from our own generator, written in Rust and in Blood and compiled to WebAssembly. No accounts and no key.">
 <link rel="canonical" href="https://sudoku.eswat2.app/about">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <style>
@@ -548,7 +548,7 @@
     <div>
       <span class="eyebrow">sudoku · on Cloudflare</span>
       <h1 class="headline">A fresh puzzle, <em>whenever you want one.</em></h1>
-      <p class="sub">Classic 9×9 sudoku in the browser. Press New Puzzle, fill in the blanks, and check your work as you go. Every puzzle is generated on demand by a small Rust program running at the edge. No accounts, no ads, nothing to install.</p>
+      <p class="sub">Classic 9×9 sudoku in the browser. Press New Puzzle, fill in the blanks, and check your work as you go. Every puzzle is generated on demand by a small program running at the edge, in your choice of two languages. No accounts, no ads, nothing to install.</p>
       <div class="cta-row">
         <a class="btn-primary" href="/">Play now</a>
         <a class="gh-link" href="/architecture">How it's built</a>
@@ -571,7 +571,7 @@
     </div>
     <div class="steps">
       <div class="step">
-        <figure><img src="/images/about-new.webp" width="600" height="1038" alt="A new puzzle: the SUDOKU title, a 9×9 board with the clues shaded grey, and the New Puzzle and Check ? buttons" loading="lazy"></figure>
+        <figure><img src="/images/about-new.webp" width="600" height="1038" alt="A new puzzle: the SUDOKU title, a 9×9 board with the clues shaded grey, the New Puzzle and Check ? buttons, and a choice of Rust or Blood" loading="lazy"></figure>
         <div class="step-body">
           <div class="step-tag">STEP 1</div>
           <h3>Start a puzzle</h3>
@@ -579,7 +579,7 @@
         </div>
       </div>
       <div class="step">
-        <figure><img src="/images/about-pick.webp" width="600" height="1082" alt="A puzzle in progress: one empty cell selected in red, its row, column and box highlighted in green, and buttons for the two digits it could still be, 4 and 8" loading="lazy"></figure>
+        <figure><img src="/images/about-pick.webp" width="600" height="1082" alt="A puzzle in progress: one empty cell selected in red, its row, column and box highlighted in green, and buttons for the two digits it could still be, 7 and 8" loading="lazy"></figure>
         <div class="step-body">
           <div class="step-tag">STEP 2</div>
           <h3>Pick a cell, pick a digit</h3>
@@ -623,9 +623,9 @@
   <section class="spec-cta">
     <div class="spec-panel">
       <div class="spec-copy">
-        <span class="eyebrow">same api · new home</span>
-        <h2>Rust, at the edge</h2>
-        <p>The puzzle API started life as an Actix server on Heroku and went quiet when Heroku's free tier ended. Now the Rust that makes the puzzles is compiled to about <code>76 KB</code> of WebAssembly and runs on Cloudflare Workers, next to the page that calls it. A puzzle takes well under a millisecond to generate, the Worker keeps no state at all, and <code>/api/puzzle</code> answers only the game page itself.</p>
+        <span class="eyebrow">rust · blood</span>
+        <h2>One generator, written twice</h2>
+        <p>The puzzle API started life as an Actix server on Heroku and went quiet when Heroku's free tier ended. Now it runs on Cloudflare Workers, next to the page that calls it, with a puzzle generator and solver of its own instead of a library. There are two versions, one in Rust and one in <a href="https://github.com/anomalyco/blood">Blood</a>, a young systems language. The buttons under the board choose which makes your next puzzle. From the same starting number, both make the same puzzle, in about a tenth of a millisecond.</p>
         <p>The page is just as lean. The whole game is one small file, about <code>7 KB</code> compressed, written as a plain web component with no framework and no build step.</p>
       </div>
       <div class="spec-links">
@@ -640,6 +640,7 @@
       <span class="label">BUILT WITH</span>
       <div class="tech-list">
         <span class="chip">Rust</span>
+        <span class="chip">Blood</span>
         <span class="chip">WebAssembly</span>
         <span class="chip">wasm-bindgen</span>
         <span class="chip">Cloudflare Workers</span>
@@ -653,7 +654,7 @@
 
   <footer class="site">
     <a class="brand" href="/"><span class="dot"></span>proto-sudoku</a>
-    <div class="fine"><a href="/">Play now</a> · <a href="/architecture">Architecture</a> · <a href="/llms.txt">llms.txt</a> · <a href="https://github.com/eswat2/proto-sudoku-cf">Source (AGPL-3.0)</a> · <a href="https://eswat2.app">eswat2.app</a></div>
+    <div class="fine"><a href="/">Play now</a> · <a href="/architecture">Architecture</a> · <a href="/llms.txt">llms.txt</a> · <a href="https://github.com/eswat2/proto-sudoku-cf">Source (MIT)</a> · <a href="https://eswat2.app">eswat2.app</a></div>
   </footer>
 </div>
 </body>

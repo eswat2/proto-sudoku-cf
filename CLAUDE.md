@@ -5,8 +5,9 @@ Guidance for Claude Code when working in this repository.
 ## What this is
 
 `proto-sudoku` on Cloudflare Workers: a single-player sudoku page at
-`sudoku.eswat2.app`, plus the Rust puzzle API it calls. The puzzles
-come from `src/lib.rs`, compiled to WebAssembly with wasm-pack; everything
+`sudoku.eswat2.app`, plus the puzzle API it calls. The puzzles come from our
+own generator, written twice: in Rust (`src/*.rs`, the default) and in Blood
+(`blood/`), a pre-alpha language. Both are compiled to WebAssembly; everything
 to do with the web is in a small JavaScript router, `src/index.js`. The page is a
 single-file vanilla web component in `public/index.html`, served by Workers
 Static Assets.
@@ -21,7 +22,7 @@ links in anything committed here: code, docs, commit messages.
 ## Layout
 
 - `src/index.js`: the Worker's entry point and all its routing, in plain
-  JavaScript. It answers `/api/puzzle` with a puzzle from the Rust code and
+  JavaScript. It answers `/api/puzzle` with a puzzle from the Rust or Blood code (`?engine=`) and
   builds the JSON itself (`newPuzzle()`), but only for the game page: `fromThePage()` wants `Sec-Fetch-Site: same-origin`, or
   a same-host `Referer` from browsers without Sec-Fetch-*. Anything else (a
   tab, another site, plain curl, any other path) gets a 404 with
@@ -37,11 +38,15 @@ links in anything committed here: code, docs, commit messages.
   against a request; loading it in `fetch()` would add it to a player's
   first puzzle. The README has
   the numbers and the query that counts requests over 10 ms.
-- `src/lib.rs`: the puzzle generator, compiled to wasm. Its one export,
-  `puzzle_line()`, returns the puzzle's 81 characters, then the solution's
-  81. **Keep web code out of it**: no requests, headers or JSON. That keeps
-  the wasm at 76 KB; it was 264 KB with `worker`, `serde_json` and `base64`,
-  built by worker-build.
+- `src/lib.rs`: the wasm export, `puzzle_line(seed)`: the puzzle's 81
+  characters, then the solution's 81. **Keep web code out of it**: no requests,
+  headers or JSON. `generate.rs` makes puzzles, `bands.rs` is the solver and
+  `board.rs` is the simpler board used for the random fill.
+- `blood/`: the same four files in Blood, line for line. **Change both or
+  neither**, then rebuild `blood/puzzle.wasm` (it's in git) and run
+  `scripts/check-engines.mjs`. A seed must keep giving the same puzzle in both.
+- `src/blood.js`: calls the Blood module. **The game must never depend on
+  Blood**: `src/index.js` falls back to Rust if it can't load or fails.
 - No `run_worker_first`: a browser tab opening `/api/puzzle` is answered
   with `404.html` by the asset layer and never reaches the Worker. That's
   wanted; it was briefly added so tabs got JSON, then reverted.
@@ -56,8 +61,11 @@ links in anything committed here: code, docs, commit messages.
   explains how it's built, and `llms.txt` describes the site and API for LLMs.
 - `docs/cloudflare-port.html`: the runbook from the port, kept as a record.
   A copy is published as a private claude.ai artifact; keep the two in step.
-- `benches/puzzle.rs`: Criterion benchmarks for generate, solve and a full
-  puzzle (`cargo bench`), run natively.
+- `benches/puzzle.rs`: Criterion benchmarks for solve and a full puzzle
+  (`cargo bench`), run natively.
+- `tests/puzzles.rs`: checks puzzles with a separate, simple solver.
+- `scripts/check-engines.mjs`: checks that both languages make the same puzzles.
+- `scripts/build-blood.sh`: rebuilds `blood/puzzle.wasm`; needs Blood 0.0.28.
 - `scripts/deploy.sh`: the only way to deploy (see below).
 - `scripts/update.sh`: the daily dependency update (see "Commands").
 - `scripts/capture-about.mjs`: regenerates the About page screenshots from a
@@ -70,7 +78,8 @@ npx wrangler@4 dev                  # local, on :8787
 bash scripts/deploy.sh --dry-run    # build and check, no upload
 bash scripts/deploy.sh              # deploy to production
 cargo bench                         # puzzle timings, natively
-cargo outdated --exclude getrandom  # see "Dependencies"
+cargo test                          # is every puzzle sound?
+node scripts/check-engines.mjs      # Rust and Blood agree (after a build)
 bash scripts/update.sh --dry-run    # pending updates, changes nothing
 bash scripts/update.sh              # cargo update, check, commit + push
 ```
@@ -109,13 +118,8 @@ The build needs the wasm target (`rustup target add wasm32-unknown-unknown`).
 
 ## Dependencies
 
-- **Keep `getrandom = { version = "0.2", features = ["js"] }`.** `sudoku` 0.8
-  uses `rand` 0.8, which uses `getrandom` 0.2. The direct dependency exists
-  only to turn on `js`, without which the wasm build fails. Raising it to
-  0.3 or later adds a second `getrandom` and breaks the build.
-- That pin is also why plain `cargo outdated` lists dozens of "Removed" rows:
-  in its imagined newest tree, `getrandom` 0.4 has no `js` feature and drops
-  the whole wasm-bindgen subtree. Use `--exclude getrandom`.
+- **No sudoku or random-number crates.** The solver is our own, and JavaScript
+  passes in the seed, so the wasm needs only `wasm-bindgen`.
 - **Keep `npx -p binaryen@134` in the build command.** It puts `wasm-opt` on
   the PATH. Without it wasm-pack downloads its own copy, and that failed
   every time (3 of 3, wasm-pack 0.15.2, 2026-12-26), though the same URL
@@ -124,18 +128,17 @@ The build needs the wasm target (`rustup target add wasm32-unknown-unknown`).
   tool must match the version in `Cargo.lock` exactly. wasm-pack handles
   that: when the installed one doesn't match it gets its own, which took
   about 2.5 minutes when it had to compile it.
-- `sudoku` 0.8.0 (2023) is the newest release, and the crate is quiet.
 
 ## The API
 
-- Keep the `/api/puzzle` JSON shape: `metrics.counts`, `puzzle`, `ref`, `tag`.
+- Keep the `/api/puzzle` JSON shape: `metrics.counts`, `puzzle`, `ref`, `tag`, `engine`.
   The page and saved games depend on it. If it changes, regenerate
   the JSON in `public/api-sample.html` and the examples in `llms.txt` and the README.
 - To call it locally: `curl -H 'Sec-Fetch-Site: same-origin' localhost:8787/api/puzzle`.
 - `metrics.nanos` was removed on purpose. Workers freezes the clock while
   code runs, so timers read 0, and `std::time::Instant` panics in wasm.
   Timings live in `cargo bench`.
-- `tag` is `"cloudflare"`.
+- `tag` is `"cloudflare"`. `engine` says which language made the puzzle.
 
 ## The page
 
@@ -155,9 +158,15 @@ The build needs the wasm target (`rustup target add wasm32-unknown-unknown`).
   - Nothing is fetched until New Puzzle.
   - The fetch matches ky's: a 10s timeout across all tries, and two retries
     (300ms, then 600ms) on a network error or a retryable status.
+- **A fourth deliberate difference:** two small buttons, Rust and Blood, sit
+  under the id label in the toolbar's right corner. They choose who makes the
+  *next* puzzle and never touch the one on the board. During play the alerts
+  row says "Made in Rust.", plus "Next: Blood." when the choice differs. Both
+  use space that was already there, so the page is no taller. Rust is the
+  default. Games saved before this have no `engine` and show no such line.
 - Saved state keeps Stencil's keys and formats, so games carry over:
   `proto-sudoku::data` (the API response), `::inputs` (81 characters) and
-  `::pick` (a cell index or `null`).
+  `::pick` (a cell index or `null`). `::engine` is new: `rust` or `blood`.
 - **One deliberate difference:** every entry is saved as it's made, so a
   reload keeps unchecked entries. Stencil saved `::inputs` only on Check.
 - **A second deliberate difference:** About, Architecture and eswat2.app links sit in
@@ -192,12 +201,12 @@ The build needs the wasm target (`rustup target add wasm32-unknown-unknown`).
 
 ## Licence
 
-- The repo is **AGPL-3.0-or-later** because the Worker links the `sudoku`
-  crate, which is AGPL-3.0. The README's "license" section explains it.
-- The **"Source (AGPL-3.0)" link** in the About page footer and the "Source"
-  section of `llms.txt` are the section 13 offer of source to network users.
-  Keep both, and keep them pointing at this repo.
-- New dependencies must be AGPL-compatible.
+- The repo is **MIT**. It was AGPL-3.0-or-later up to `c45bf6a`, while the
+  Worker linked the AGPL `sudoku` crate. Don't add that crate back, even for
+  tests or benchmarks, and don't copy code from it.
+- New dependencies must be MIT-compatible (MIT, Apache-2.0, BSD and the like).
+- The "Source (MIT)" links in the page footers and the "Source" section of
+  `llms.txt` point at this repo.
 - `public/index.html` adapts the author's own MIT-licensed code, including
   `proto-sudoku-wc`, and credits it in its header comment. Keep that credit.
 

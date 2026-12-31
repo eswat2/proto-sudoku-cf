@@ -1,6 +1,6 @@
 # proto-sudoku-cf
 
-simple sudoku api implemented in Rust, running on Cloudflare Workers as WebAssembly (via [wasm-bindgen][wasm-bindgen]), behind a small JavaScript router...
+a sudoku game on Cloudflare Workers, with its own puzzle generator and solver: written in Rust, then again in [Blood][blood], both compiled to WebAssembly behind a small JavaScript router. the player picks which one makes the next puzzle...
 
 - [sudoku.eswat2.app][app] -- _the page, a single-file vanilla web component (no build, no dependencies)_
 - [sudoku.eswat2.app/api-sample][app-sample] -- _a sample api response (the api itself answers only the page)_
@@ -8,7 +8,6 @@ simple sudoku api implemented in Rust, running on Cloudflare Workers as WebAssem
 ## dependencies:
 
 [![wasm-bindgen][badge-wasm-bindgen]][wasm-bindgen]
-[![sudoku][badge-sudoku]][sudoku]
 [![criterion][badge-criterion]][criterion]
 
 ## usage:
@@ -56,12 +55,12 @@ npx wrangler@4 triggers deploy
 | `/llms.txt` | _`public/llms.txt`, notes for AI clients_ |
 | `/favicon.svg`, `/favicon.ico` | _the icon; the `.ico` is a 32px render of the svg_ |
 | `/api-sample` | _`public/api-sample.html`, a saved `/api/puzzle` response with what each field means_ |
-| `/api/puzzle` | _a new puzzle and its solution, for the page only: other callers get the 404 page_ |
+| `/api/puzzle` | _a new puzzle and its solution, for the page only: other callers get the 404 page. `?engine=blood` asks the Blood version; anything else gets Rust_ |
 | any other path | _404, with `public/404.html` as the body, `no-store` and `noindex`_ |
 
-static files win over the Worker: any path matching a file in `public/` never runs the Worker. for the rest, `src/index.js` does the routing and builds the JSON in plain JavaScript, and only a puzzle request runs the Rust code, which returns the puzzle and its solution as one string. methods other than `GET` and `HEAD` get 405.
+static files win over the Worker: any path matching a file in `public/` never runs the Worker. for the rest, `src/index.js` does the routing and builds the JSON in plain JavaScript, and only a puzzle request runs the wasm, which returns the puzzle and its solution as one string. methods other than `GET` and `HEAD` get 405.
 
-the routing used to be in Rust too. it moved on 2026-12-23 because most requests that miss `public/` are scanners, and answering those in wasm on a freshly started Worker often passed the free plan's 10 ms of CPU: in 30 days, 38 of the 41 requests over it were 404s. it also halved the wasm, from 535 KB to 264 KB. requests over the limit fell from 11.4% (34 of 299, the 7 days before) to 0.6% (1 of 170, the 3 days after). dropping the `worker`, `serde_json` and `base64` crates and building with wasm-pack instead of worker-build then took the wasm to 76 KB. to count requests over the limit:
+the routing used to be in Rust too. it moved on 2026-12-23 because most requests that miss `public/` are scanners, and answering those in wasm on a freshly started Worker often passed the free plan's 10 ms of CPU: in 30 days, 38 of the 41 requests over it were 404s. it also halved the wasm, from 535 KB to 264 KB. requests over the limit fell from 11.4% (34 of 299, the 7 days before) to 0.6% (1 of 170, the 3 days after). dropping the `worker`, `serde_json` and `base64` crates and building with wasm-pack instead of worker-build then took the wasm to 76 KB, and replacing the `sudoku` crate with our own solver took it to 29 KB. to count requests over the limit:
 
 ```
 cf sql query "SELECT httpResponseStatus, COUNT(*) AS n FROM events.workersInvocations WHERE timestamp >= NOW() - INTERVAL '3' DAY AND scriptName = 'proto-sudoku-cf' AND cpuTimeUs > 10000 GROUP BY httpResponseStatus LIMIT 10"
@@ -71,6 +70,38 @@ cf sql query "SELECT httpResponseStatus, COUNT(*) AS n FROM events.workersInvoca
 
 ```
 curl -s -H 'Sec-Fetch-Site: same-origin' localhost:8787/api/puzzle
+```
+
+## the generator:
+
+one algorithm, two languages, and no sudoku library. the files match one to one:
+
+| Rust | Blood | What it does |
+| :--- | :--- | :--- |
+| `src/generate.rs` | `blood/generate.blood` | _makes a puzzle from a 64-bit seed: fill a board at random, then remove clues in symmetric pairs while one solution remains_ |
+| `src/bands.rs` | `blood/bands.blood` | _the solver: a 27-bit mask per digit for every three rows, and a table of the six patterns a digit can follow in them_ |
+| `src/board.rs` | `blood/board.blood` | _a simpler board, used for the random fill_ |
+| `src/lib.rs` | `blood/export.blood` | _`puzzle_line(seed)`, the one function JavaScript calls_ |
+
+the same seed gives the same puzzle in both. to check that, and the puzzles themselves:
+
+```
+cargo test                       # against a separate, much simpler solver
+node scripts/check-engines.mjs   # rust and blood agree on 10,000 seeds (after a build)
+```
+
+wasm, timed in Node on an M1, including the string but not the JSON:
+
+| | Size | First puzzle | Each one after |
+| :--- | ---: | ---: | ---: |
+| with the `sudoku` crate, before | 75.6 KB | 1.6 ms | 0.13 ms |
+| Rust | 29.2 KB | 0.6 ms | 0.09 ms |
+| Blood | 20.8 KB | 0.4 ms | 0.09 ms |
+
+Blood is pre-alpha, so the site doesn't depend on it: if the Blood module can't load or fails, Rust makes the puzzle. the compiled module, `blood/puzzle.wasm`, is in git, so building the site doesn't need the Blood compiler. to rebuild it, with Blood 0.0.28:
+
+```
+BLOOD=/path/to/blood bash scripts/build-blood.sh
 ```
 
 ## output:
@@ -85,7 +116,8 @@ curl -s -H 'Sec-Fetch-Site: same-origin' localhost:8787/api/puzzle
   },
   "puzzle": "51..6...28.2......6..3.8.9.4..9..8.........5.1564............192...9...8...54....",
   "ref": "NTE5NzY0MzgyODMyMTU5NjQ3Njc0MzI4MTk1NDI3OTM1ODYxOTgzMjE2NzU0MTU2NDg3OTIzMzY1ODcyNDE5MjQxNjkzNTc4Nzk4NTQxMjM2",
-  "tag": "cloudflare"
+  "tag": "cloudflare",
+  "engine": "rust"
 }
 ```
 
@@ -95,6 +127,7 @@ curl -s -H 'Sec-Fetch-Site: same-origin' localhost:8787/api/puzzle
 | **puzzle** | _a string representing the puzzle board (dots are blank cells)_ |
 | **ref** | _the base64 encoded solution to the puzzle_ |
 | **tag** | _the platform serving the api_ |
+| **engine** | _the language that made the puzzle: `rust` or `blood`_ |
 
 > `metrics.nanos` was dropped in the Workers port: Workers freezes the clock while code runs, so timings always read 0. Use `cargo bench` instead.
 
@@ -104,7 +137,7 @@ curl -s -H 'Sec-Fetch-Site: same-origin' localhost:8787/api/puzzle
 cargo bench
 ```
 
-times `generate`, `solve` and `new_puzzle` natively with [criterion][criterion] (`benches/puzzle.rs`). native is typically 1.5-3x faster than the wasm build Workers runs.
+times `solve` and `puzzle_line` (the whole job) natively with [criterion][criterion] (`benches/puzzle.rs`). on an M1 they take about 1.7 µs and 64 µs. native is about 1.5x faster than the wasm build Workers runs.
 
 ## developer notes:
 
@@ -124,8 +157,6 @@ bash scripts/update.sh
 
 this runs `cargo update`. if `Cargo.lock` changed, it checks the wasm build (`wrangler deploy --dry-run`) and the native one (`cargo test`, `cargo bench --no-run`), then commits `» cargo update` and pushes. it doesn't deploy, so run `bash scripts/deploy.sh` afterwards. it lists major-version bumps but doesn't apply them, because they need a `Cargo.toml` change. `--quiet` prints nothing when there's nothing to do, for a daily runner.
 
-plain `cargo outdated` is noisy here because of the `getrandom` 0.2 pin. use `cargo outdated --exclude getrandom` instead.
-
 ## references:
 
 - [wasm-pack][wasm-pack] - _builds the Rust code to WebAssembly_
@@ -143,31 +174,18 @@ The serverless version on Vercel is still running...
 
 ## license:
 
-This repo is licensed under [AGPL-3.0-or-later](LICENSE).
+This repo is licensed under [MIT](LICENSE). It was written with Claude Code.
 
-**Why AGPL?** Puzzles are generated and solved by the [sudoku][sudoku] crate,
-which is licensed AGPL-3.0. The Worker compiles that crate into its WebAssembly,
-so the Worker as a whole is a work based on it. The AGPL's network clause
-(section 13) says that when such a program is offered to users over a network,
-those users must be able to get its source under the same licence. This public
-repo, linked from the footer of [sudoku.eswat2.app/about][about], is that offer.
+Up to commit `c45bf6a` it was AGPL-3.0-or-later, because the puzzles came from
+the [sudoku][sudoku] crate, which is AGPL-3.0. The generator and solver are now
+our own and use none of that crate's code. Copies of the earlier versions keep
+their AGPL terms. The fonts in `public/fonts/` are under the SIL Open Font
+License, included there.
 
-**What that means for you:**
-
-- You can read, run, change and redistribute this code.
-- If you run a modified version as a public service, you have to offer its
-  users your source under AGPL-3.0-or-later too.
-- There's no warranty. See the [LICENSE](LICENSE) for the full terms.
-
-**What it doesn't cover:**
-
-- The game UI in `public/index.html` runs in the browser and only calls this
-  API over HTTP, so it isn't part of the AGPL work. It adapts the author's
-  own MIT-licensed code, including [proto-sudoku-wc][proto-sudoku-wc], and
-  credits it in its header.
-- The older local Actix version is in the public
-  [eswat2/rust-sudoku-api][rust-sudoku-api] repo, which is licensed
-  separately under AGPL-3.0-or-later as well.
+The game UI in `public/index.html` adapts the author's own MIT-licensed code,
+including [proto-sudoku-wc][proto-sudoku-wc], and credits it in its header. The
+older local Actix version, [eswat2/rust-sudoku-api][rust-sudoku-api], still uses
+the crate and stays under AGPL-3.0-or-later.
 
 
 [app]: https://sudoku.eswat2.app
@@ -176,6 +194,7 @@ repo, linked from the footer of [sudoku.eswat2.app/about][about], is that offer.
 [wasm-pack]: https://crates.io/crates/wasm-pack
 [wasm-bindgen]: https://crates.io/crates/wasm-bindgen
 [sudoku]: https://crates.io/crates/sudoku
+[blood]: https://github.com/anomalyco/blood
 [about]: https://sudoku.eswat2.app/about
 [rust-sudoku-api]: https://github.com/eswat2/rust-sudoku-api
 [criterion]: https://crates.io/crates/criterion
@@ -187,5 +206,4 @@ repo, linked from the footer of [sudoku.eswat2.app/about][about], is that offer.
 [up-date]: https://doc.rust-lang.org/cargo/commands/cargo-update.html
 
 [badge-wasm-bindgen]: https://img.shields.io/badge/crates.io-wasm--bindgen-orange
-[badge-sudoku]: https://img.shields.io/badge/crates.io-sudoku-orange
 [badge-criterion]: https://img.shields.io/badge/crates.io-criterion-orange

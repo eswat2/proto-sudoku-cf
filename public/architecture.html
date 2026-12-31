@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Architecture · proto-sudoku</title>
-<meta name="description" content="How proto-sudoku runs on Cloudflare: static assets plus a Rust Worker compiled to WebAssembly, with no server-side state.">
+<meta name="description" content="How proto-sudoku runs on Cloudflare: static assets plus a Worker whose puzzle generator is written twice, in Rust and in Blood, and compiled to WebAssembly.">
 <link rel="canonical" href="https://sudoku.eswat2.app/architecture">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" as="font" type="font/woff2" href="/fonts/archivo-latin-var.woff2" crossorigin>
@@ -26,8 +26,8 @@
       </div>
     </div>
     <h1>System Architecture</h1>
-    <p class="lede">Classic sudoku on Cloudflare: static files serve the page, and a small Rust program compiled to WebAssembly generates every puzzle. One Worker, no database, no server-side state, no accounts.</p>
-    <div class="meta"><span>Worker <b>proto-sudoku-cf</b></span><span>Main <b>src/index.js + index_bg.wasm</b></span><span>Assets <b>./public, served first</b></span><span>Route <b>sudoku.eswat2.app</b></span><span>Dev port <b>:8787</b></span></div>
+    <p class="lede">Classic sudoku on Cloudflare: static files serve the page, and our own generator, written once in Rust and once in Blood, makes every puzzle as WebAssembly. One Worker, no database, no server-side state, no accounts.</p>
+    <div class="meta"><span>Worker <b>proto-sudoku-cf</b></span><span>Main <b>src/index.js + two wasm modules</b></span><span>Assets <b>./public, served first</b></span><span>Route <b>sudoku.eswat2.app</b></span><span>Dev port <b>:8787</b></span></div>
   </header>
 
   <main class="stack">
@@ -38,7 +38,7 @@
       <figure class="sysmap">
         <svg class="wide" viewBox="0 0 760 228" role="img" aria-labelledby="sw-t sw-d">
           <title id="sw-t">System map of proto-sudoku</title>
-          <desc id="sw-d">In the browser, the proto-sudoku component in index.html keeps the game in localStorage. The page itself is a static file from public/ on Cloudflare, served without running the Worker. Each new puzzle is a GET /api/puzzle, which reaches the Worker: a small JavaScript router in src/index.js checks the request came from the page and asks the Rust code in src/lib.rs, compiled to WebAssembly, for a puzzle. There, new_puzzle() generates and solves one, and the router returns it as JSON. Nothing is stored on the server.</desc>
+          <desc id="sw-d">In the browser, the proto-sudoku component in index.html keeps the game in localStorage. The page itself is a static file from public/ on Cloudflare, served without running the Worker. Each new puzzle is a GET /api/puzzle, which reaches the Worker: a small JavaScript router in src/index.js checks the request came from the page and asks for a puzzle from one of two WebAssembly modules, Rust or Blood, whichever the player chose. Its puzzle_line() makes one from a random seed, and the router returns it as JSON. Nothing is stored on the server.</desc>
           <defs><marker id="sw-a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path class="head" d="M0 0L8 4L0 8z"/></marker><marker id="sw-p" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path class="head path" d="M0 0L8 4L0 8z"/></marker></defs>
           <rect class="zone" x="0" y="8" width="220" height="212" rx="12"/><text class="zone-label" x="16" y="30">BROWSER</text>
           <rect class="node" x="16" y="44" width="188" height="60" rx="8"/><text class="name" x="30" y="65">&lt;proto-sudoku&gt;</text><text x="30" y="81">index.html · inline</text><text x="30" y="96">board · store</text>
@@ -51,13 +51,13 @@
           <text x="348" y="110" text-anchor="middle">GET /api/puzzle</text>
           <rect class="node" x="260" y="120" width="176" height="60" rx="8"/><text class="name" x="274" y="141">Worker</text><text x="274" y="157">src/index.js</text><text x="274" y="172">router · same-origin</text>
           <path class="edge path" d="M436 150H458" marker-end="url(#sw-p)"/>
-          <rect class="node" x="460" y="120" width="120" height="60" rx="8"/><text class="name" x="474" y="141">Rust</text><text x="474" y="157">src/lib.rs</text><text x="474" y="172">wasm</text>
+          <rect class="node" x="460" y="120" width="120" height="60" rx="8"/><text class="name" x="474" y="141">wasm</text><text x="474" y="157">Rust · src/</text><text x="474" y="172">or blood/</text>
           <path class="edge path" d="M580 150H594" marker-end="url(#sw-p)"/>
-          <rect class="node" x="596" y="120" width="144" height="60" rx="8"/><text class="name" x="610" y="141">puzzle</text><text x="610" y="157">new_puzzle()</text><text x="610" y="172">generate · solve</text>
+          <rect class="node" x="596" y="120" width="144" height="60" rx="8"/><text class="name" x="610" y="141">puzzle</text><text x="610" y="157">puzzle_line(seed)</text><text x="610" y="172">fill · remove</text>
         </svg>
         <svg class="tall" viewBox="0 0 340 460" role="img" aria-labelledby="st-t st-d">
           <title id="st-t">System map of proto-sudoku</title>
-          <desc id="st-d">In the browser, the proto-sudoku component in index.html keeps the game in localStorage. The page itself is a static file from public/ on Cloudflare, served without running the Worker. Each new puzzle is a GET /api/puzzle, which reaches the Worker: a small JavaScript router in src/index.js checks the request came from the page and asks the Rust code in src/lib.rs, compiled to WebAssembly, for a puzzle. There, new_puzzle() generates and solves one, and the router returns it as JSON. Nothing is stored on the server.</desc>
+          <desc id="st-d">In the browser, the proto-sudoku component in index.html keeps the game in localStorage. The page itself is a static file from public/ on Cloudflare, served without running the Worker. Each new puzzle is a GET /api/puzzle, which reaches the Worker: a small JavaScript router in src/index.js checks the request came from the page and asks for a puzzle from one of two WebAssembly modules, Rust or Blood, whichever the player chose. Its puzzle_line() makes one from a random seed, and the router returns it as JSON. Nothing is stored on the server.</desc>
           <defs><marker id="st-a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path class="head" d="M0 0L8 4L0 8z"/></marker><marker id="st-p" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path class="head path" d="M0 0L8 4L0 8z"/></marker></defs>
           <rect class="zone" x="4" y="4" width="332" height="152" rx="12"/><text class="zone-label" x="20" y="26">BROWSER</text>
           <rect class="node" x="44" y="36" width="276" height="46" rx="8"/><text class="name" x="58" y="55">&lt;proto-sudoku&gt;</text><text x="58" y="72">index.html · board · store</text>
@@ -70,12 +70,12 @@
           <path class="edge path" d="M14 285H54" marker-end="url(#st-p)"/>
           <rect class="node" x="56" y="262" width="264" height="46" rx="8"/><text class="name" x="70" y="281">Worker</text><text x="70" y="298">src/index.js · same-origin</text>
           <path class="edge path" d="M188 308V324" marker-end="url(#st-p)"/>
-          <rect class="node" x="56" y="326" width="264" height="46" rx="8"/><text class="name" x="70" y="345">Rust</text><text x="70" y="362">src/lib.rs · wasm</text>
+          <rect class="node" x="56" y="326" width="264" height="46" rx="8"/><text class="name" x="70" y="345">wasm</text><text x="70" y="362">Rust · src/ or Blood · blood/</text>
           <path class="edge path" d="M188 372V388" marker-end="url(#st-p)"/>
-          <rect class="node" x="56" y="390" width="264" height="46" rx="8"/><text class="name" x="70" y="409">puzzle</text><text x="70" y="426">new_puzzle() · generate · solve</text>
+          <rect class="node" x="56" y="390" width="264" height="46" rx="8"/><text class="name" x="70" y="409">puzzle</text><text x="70" y="426">puzzle_line(seed) · fill · remove</text>
         </svg>
       </figure>
-      <p class="why">Follow the arrows: the blue ones are the way a request comes in. <b>Most requests never run the Rust code</b>: the page, its images and this page are static files. Only <code>GET /api/puzzle</code> from the game page reaches it, which generates a puzzle and solves it straight away. The JSON goes back to the page, which keeps it, and every entry, in <code>localStorage</code>. Nothing is stored on the server.</p>
+      <p class="why">Follow the arrows: the blue ones are the way a request comes in. <b>Most requests never run the puzzle code</b>: the page, its images and this page are static files. Only <code>GET /api/puzzle</code> from the game page reaches it. The JSON goes back to the page, which keeps it, and every entry, in <code>localStorage</code>. Nothing is stored on the server.</p>
     </article>
 
     <article class="card layer">
@@ -84,9 +84,9 @@
         <div class="chips"><span class="chip quiet">No build step</span></div>
       </div>
       <dl>
-        <dt>&lt;proto-sudoku&gt;</dt><dd>The whole game. A vanilla custom element in its own Shadow DOM, with plain CSS: the board, the digit buttons, New Puzzle, Check ? and the status line. It calls the relative path <code>/api/puzzle</code>.</dd>
+        <dt>&lt;proto-sudoku&gt;</dt><dd>The whole game. A vanilla custom element in its own Shadow DOM, with plain CSS: the board, the digit buttons, New Puzzle, Check ?, the Rust or Blood choice and the status line. It calls the relative path <code>/api/puzzle</code>.</dd>
         <dt>store</dt><dd>State in memory. Holds the 81 cells, the picked cell and its peers (row, column, box), and the legal digits for it. Decodes <code>ref</code> once, so Check compares every entry locally, with no second request.</dd>
-        <dt>localStorage</dt><dd>Survives a reload. The puzzle, the picked cell, and every entry, saved as you make it, so a reload keeps the board as you left it.</dd>
+        <dt>localStorage</dt><dd>Survives a reload. The puzzle, the picked cell, and every entry, saved as you make it, so a reload keeps the board as you left it. Your choice of language is kept too.</dd>
       </dl>
       <p class="why">The whole game is inline in <code>index.html</code>, with no framework, no dependencies and no build step: <b>about 7 KB compressed</b>. A cold load of the live page is about 8.5 KB, favicon and headers included. It replaced the Stencil component <code>proto-sudoku-wc</code>, which took about 48 KB in seven requests, mostly from jsDelivr, and it keeps that component's look, behaviour and saved-game keys. The toolbar shows <code>id-</code> and a short hash of the page's code, so you can tell at a glance which version a browser is running.</p>
     </article>
@@ -96,8 +96,8 @@
         <div class="who"><span class="order">L2 · Edge</span><h2>Cloudflare Workers</h2><span class="title"><code>wrangler.jsonc</code></span></div>
       </div>
       <dl>
-        <dt>Static</dt><dd><code>public/</code>, with no Worker invocation: any path that matches a file. The game page, <code>/about</code>, this page, the sample response, <code>/llms.txt</code>, images and favicons. Most requests never run the Rust code.</dd>
-        <dt>Worker</dt><dd><code>src/index.js</code>: everything without a matching file. It answers 404s itself, and for a puzzle it calls about 76 KB of wasm, through the JS glue <code>wasm-bindgen</code> generates, then builds the JSON. The wasm loads when the Worker starts.</dd>
+        <dt>Static</dt><dd><code>public/</code>, with no Worker invocation: any path that matches a file. The game page, <code>/about</code>, this page, the sample response, <code>/llms.txt</code>, images and favicons. Most requests never run the puzzle code.</dd>
+        <dt>Worker</dt><dd><code>src/index.js</code>: everything without a matching file. It answers 404s itself, and for a puzzle it calls one of two wasm modules, 29 KB from Rust or 21 KB from Blood, then builds the JSON. Both load when the Worker starts.</dd>
         <dt>Local</dt><dd><code>wrangler dev</code> on :8787 runs the <code>wasm-pack</code> build, then the same Worker in a local workerd. No other services to start.</dd>
       </dl>
     </article>
@@ -108,7 +108,7 @@
         <div class="chips"><span class="chip quiet">Page only</span></div>
       </div>
       <dl>
-        <dt>Game</dt><dd class="routes"><code>GET /api/puzzle · from the page</code></dd>
+        <dt>Game</dt><dd class="routes"><code>GET /api/puzzle · from the page</code><code>?engine=rust or blood</code></dd>
         <dt>404</dt><dd class="routes"><code>/api/puzzle elsewhere → 404 page</code><code>/* → 404 page</code><code>POST etc. → 405</code></dd>
         <dt>Pages</dt><dd class="routes"><a href="/"><code>/</code></a><a href="/about"><code>/about</code></a><code>/architecture</code><a href="/api-sample"><code>/api-sample</code></a></dd>
         <dt>Discovery</dt><dd class="routes"><a href="/llms.txt"><code>/llms.txt</code></a></dd>
@@ -116,17 +116,28 @@
       <p class="why">One route does the work, and everything else is a real 404. Discovery is for LLMs and agents, not the app itself. The API is <b>for the game page only</b>. Its <code>fetch()</code> sends <code>Sec-Fetch-Site: same-origin</code>; a browser tab, another site or <code>curl</code> doesn't, and gets the same 404 page as any missing path (older browsers fall back to a same-host <code>Referer</code>). There are no CORS headers, so other sites can't read it either. Headers can be forged, so this keeps casual callers out rather than locking the door. To see the response shape, the <a href="/api-sample">sample response</a> page shows a saved copy. The router is JavaScript because most of the 404s go to scanners, and answering those in wasm on a freshly started Worker often passed the free plan's 10 ms of CPU. It also made the wasm much smaller: see <a href="#wasm-size">how the wasm shrank</a>.</p>
     </article>
 
-    <article class="card layer">
+    <article class="card layer" id="generator">
       <div class="card-head">
-        <div class="who"><span class="order">L4 · Core</span><h2>Rust → WebAssembly</h2><span class="title">wasm-bindgen and the sudoku crate</span></div>
+        <div class="who"><span class="order">L4 · Core</span><h2>One generator, written twice</h2><span class="title"><code>src/*.rs</code> and <code>blood/*.blood</code></span></div>
+        <div class="chips"><span class="chip ok">No sudoku library</span></div>
       </div>
       <dl>
-        <dt>Export</dt><dd><code>puzzle_line()</code>, the one function JavaScript calls. It returns 162 characters: the puzzle's 81, then the solution's 81.</dd>
-        <dt>Puzzle</dt><dd>Plain Rust. <code>new_puzzle()</code> calls <code>Sudoku::generate()</code>, unique, minimal and symmetric, then <code>solution()</code>, solved straight away.</dd>
-        <dt>Build</dt><dd><code>wasm-pack build --release</code>, with <code>wasm-opt</code> from the <code>binaryen</code> npm package; <code>opt-level = "s"</code> plus LTO, and <code>getrandom</code> with the js feature, for <code>crypto.getRandomValues</code>.</dd>
-        <dt>Bench</dt><dd><code>benches/puzzle.rs</code>: <code>cargo bench</code> with Criterion, run natively. Generate takes about 80 µs and solve about 2 µs; wasm runs about 1.5–3× slower, and the free plan allows 10 ms of CPU.</dd>
+        <dt>Export</dt><dd><code>puzzle_line(seed)</code>, the one function JavaScript calls. It returns 162 characters: the puzzle's 81, then the solution's 81. JavaScript supplies a random 64-bit seed.</dd>
+        <dt>Generate</dt><dd>Fill an empty board at random, then take clues away in pairs, half a turn apart, for as long as one solution remains. What's left is symmetric, and no pair can be spared.</dd>
+        <dt>Solve</dt><dd>Checking for that one solution, up to 41 times a puzzle, is most of the work. Each digit gets a 27-bit mask for every three rows, so one operation covers 27 cells. In three rows a digit's places must follow one of six patterns, so a small table shows at once which cells are still possible.</dd>
+        <dt>Rust</dt><dd>The default. <code>wasm-pack build --release</code>, with <code>wasm-opt</code> from the <code>binaryen</code> npm package and LTO. The solver has no <code>unsafe</code> code.</dd>
+        <dt>Blood</dt><dd><a href="https://github.com/anomalyco/blood">Blood</a> is a new systems language, still pre-alpha. This version follows the Rust one line by line. Its compiled module is kept in the repo, so building the site doesn't need the Blood compiler. If it ever fails, Rust makes the puzzle.</dd>
+        <dt>Tests</dt><dd><code>cargo test</code> checks puzzles with a separate, much simpler solver. <code>scripts/check-engines.mjs</code> checks that both languages make the same puzzle from 10,000 seeds.</dd>
       </dl>
-      <p class="why">The Rust code <b>only makes puzzles</b>: requests, headers and JSON are all JavaScript. So <code>new_puzzle()</code> is benchmarked natively, exactly as the Worker runs it. The response carries no timings: Workers freezes the clock while code runs, so a timer would always read 0.</p>
+      <div class="table-scroll"><table class="compare">
+        <thead><tr><th>Wasm, timed in Node on an M1</th><th>Size</th><th>First puzzle</th><th>Each one after</th></tr></thead>
+        <tbody>
+          <tr><td>With the <code>sudoku</code> crate, before</td><td>75.6 KB</td><td>1.6 ms</td><td>0.13 ms</td></tr>
+          <tr><td>Our Rust</td><td>29.2 KB</td><td>0.6 ms</td><td>0.09 ms</td></tr>
+          <tr><td>Our Blood</td><td>20.8 KB</td><td>0.4 ms</td><td>0.09 ms</td></tr>
+        </tbody>
+      </table></div>
+      <p class="why">The game used the <code>sudoku</code> crate, which is excellent and still faster at pure solving. Ours <b>makes a puzzle in a third less time</b>, and the puzzles are as hard as before: 27.5 clues on average with either. Players can't feel the difference. The reasons to write it were to understand the problem, to try a new language against a known one, and to put the code under the MIT licence, because the crate's is AGPL. The response carries no timings: Workers freezes the clock while code runs, so a timer would always read 0.</p>
     </article>
 
     <article class="card layer">
@@ -135,8 +146,8 @@
         <div class="chips"><span class="chip ok">Stateless</span></div>
       </div>
       <dl>
-        <dt>Response</dt><dd><code>/api/puzzle</code>: <code>puzzle</code> (81 characters, dots for blanks), <code>ref</code> (the solution in base64), <code>metrics</code> (blanks and clues) and <code>tag</code> (<code>"cloudflare"</code>), saved by the component.</dd>
-        <dt>Saved</dt><dd><code>localStorage</code>, under <code>proto-sudoku::</code>: <code>data</code> (the response), <code>inputs</code> (your entries) and <code>pick</code> (the selected cell).</dd>
+        <dt>Response</dt><dd><code>/api/puzzle</code>: <code>puzzle</code> (81 characters, dots for blanks), <code>ref</code> (the solution in base64), <code>metrics</code> (blanks and clues), <code>tag</code> (<code>"cloudflare"</code>) and <code>engine</code> (<code>"rust"</code> or <code>"blood"</code>), saved by the component.</dd>
+        <dt>Saved</dt><dd><code>localStorage</code>, under <code>proto-sudoku::</code>: <code>data</code> (the response), <code>inputs</code> (your entries), <code>pick</code> (the selected cell) and <code>engine</code> (your choice for the next puzzle).</dd>
       </dl>
       <p class="why">The solution ships with the puzzle <b>on purpose</b>: it's a casual game, and checking in the browser beats a round trip. Base64 hides the answer from a glance; it doesn't protect it.</p>
     </article>
@@ -155,19 +166,20 @@
 
     <article class="card" id="wasm-size">
       <div class="card-head">
-        <div class="who"><span class="order">History · December 2026</span><h2>How the wasm shrank</h2><span class="title">Same puzzles, same API response, 86% less wasm</span></div>
+        <div class="who"><span class="order">History · December 2026</span><h2>How the wasm shrank</h2><span class="title">From 535 KB to 50 KB, with two generators in it</span></div>
       </div>
       <dl>
         <dt>535 KB</dt><dd><b>Rust did everything</b>: routing, 404s, JSON and puzzles.</dd>
         <dt>264 KB</dt><dd><b>Dec 23: routing moved to JavaScript.</b> The goal was CPU, not size: scanners were running the wasm just to get a 404. Requests over the free plan's 10 ms fell from 11.4% (34 of 299, the 7 days before) to 0.6% (1 of 170, the 3 days after).</dd>
         <dt>76 KB</dt><dd><b>Dec 26: Rust only makes puzzles.</b> The JSON moved to JavaScript too, so the <code>worker</code>, <code>serde_json</code> and <code>base64</code> crates went, and <code>wasm-pack</code> replaced <code>worker-build</code>. Each of the two changes accounts for roughly half of the drop.</dd>
+        <dt>29 KB</dt><dd><b>Dec 31: our own solver replaced the <code>sudoku</code> crate.</b> It does only what this game needs. The Blood version adds 21 KB beside it.</dd>
       </dl>
-      <p class="why">Halving it was a side effect. The second step came from asking <b>what Rust was still needed for</b>, and the answer was only the puzzles. Players won't notice, because the wasm stays on Cloudflare and never reaches the browser. The gain is simpler code: 83 packages in <code>Cargo.lock</code> instead of 137, and a clean line between making puzzles and serving them.</p>
+      <p class="why">Halving it was a side effect. The second step came from asking <b>what Rust was still needed for</b>, and the answer was only the puzzles. Players won't notice, because the wasm stays on Cloudflare and never reaches the browser. The gain is simpler code: 74 packages in <code>Cargo.lock</code> instead of 137, nearly all of them for the benchmarks and the build, and a clean line between making puzzles and serving them.</p>
     </article>
   </main>
 
   <footer><a href="/">Play</a> · <a href="/about">About</a> · <a href="/llms.txt">llms.txt</a> · <a href="https://eswat2.app">eswat2.app</a> · <a href="https://eswat2.app/architecture">eswat2.app architecture</a> · <a href="https://xplor.eswat2.app/architecture">wc-xplor architecture</a>
-    <p>Reflects <code>src/index.js</code>, <code>src/lib.rs</code>, <code>wrangler.jsonc</code>, <code>Cargo.toml</code> and <code>public/index.html</code> as of 2026-12-26.</p>
+    <p>Reflects <code>src/</code>, <code>blood/</code>, <code>wrangler.jsonc</code>, <code>Cargo.toml</code> and <code>public/index.html</code> as of 2026-12-31.</p>
   </footer>
 </div>
 <script src="/scripts/theme.js"></script>
