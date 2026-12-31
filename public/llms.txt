@@ -21,27 +21,36 @@ file instead of scraping it.
 - One Cloudflare Worker. Static files are served by Workers Static Assets;
   a small JavaScript router answers the API, and WebAssembly makes the puzzles.
 - The generator and solver are our own, written twice: in Rust and in Blood, a
-  young systems language. The player picks one. A seed gives the same puzzle in
-  both, and if Blood ever fails, Rust makes the puzzle.
+  young systems language. If Blood ever fails, Rust makes the puzzle.
+- One button with two halves, Rust and Blood, makes a new puzzle in that
+  language. The filled half shows which one made the puzzle on the board.
+- Every puzzle has a seed of 8 characters, shown beside the buttons as
+  `#k3f9x2ab`. A seed always gives the same puzzle, in either language.
+- To share a puzzle, link to it: https://sudoku.eswat2.app/?seed=k3f9x2ab opens
+  that one. Clicking the seed in the game copies its link. If a game is in
+  progress, the page asks before replacing it.
 - No server-side state. The browser checks the board itself: Check clears
   wrong entries and keeps right ones. The puzzle and every entry are saved
   in localStorage.
 
 ## API
 
-The game fetches `GET /api/puzzle?engine=rust` (or `blood`), a new puzzle with a unique solution on
-every call. It answers only the game page (same-origin `fetch`); a direct
-request, from a browser tab, another site or curl, gets a 404, and there are
-no CORS headers. A saved response, field by field, is on the
+The game fetches `GET /api/puzzle?engine=rust` (or `blood`), a new puzzle with a
+unique solution on every call, or the same one each time if `&seed=` is added.
+Something that isn't a seed gets a 400. It answers only the game page
+(same-origin `fetch`); a direct request, from a browser tab, another site or
+curl, gets a 404, and there are no CORS headers. A saved response, field by
+field, is on the
 [Sample response](https://sudoku.eswat2.app/api-sample) page. Its shape:
 
 ```
 {
-  "metrics": { "counts": { "blanks": 52, "clues": 29 } },
-  "puzzle": "51..6...28.2......6..3.8.9.4..9..8.........5.1564............192...9...8...54....",
-  "ref": "NTE5NzY0MzgyODMy...",
+  "metrics": { "counts": { "blanks": 54, "clues": 27 } },
+  "puzzle": ".7...3.....196...49.84.....8.7...3..1...3...8..4...7.9.....81.22...476.....3...4.",
+  "ref": "NDcyMTgzNTk2NTMx...",
   "tag": "cloudflare",
-  "engine": "rust"
+  "engine": "rust",
+  "seed": "k3f9x2ab"
 }
 ```
 
@@ -51,6 +60,8 @@ no CORS headers. A saved response, field by field, is on the
 - metrics.counts: the number of blanks and clues.
 - tag: the platform that served the response.
 - engine: the language that made the puzzle, `rust` or `blood`.
+- seed: the puzzle's number: 8 characters, digits and lower-case letters
+  without i, l, o and u.
 
 ## Source
 

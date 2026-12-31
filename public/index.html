@@ -11,6 +11,8 @@
       content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=5.0"
     />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <!-- A hash of the script below; scripts/build-id.sh writes it. -->
+    <meta name="build" content="dd725521" />
     <title>proto-sudoku</title>
     <style>
       /* A muted page with the game on a white card. The component has no
@@ -45,20 +47,6 @@
       // component proto-sudoku-wc: entries are only checked when you press
       // Check. Adapted from Richard Hess's own MIT-licensed code.
       ;(() => {
-        // The id label is a hash of this script, so it changes whenever
-        // the code does and tells you at a glance which version is running.
-        // It fills in a moment after first render (the hash is async).
-        let BUILD = ""
-        const SOURCE = document.currentScript?.textContent ?? ""
-        crypto.subtle
-          ?.digest("SHA-256", new TextEncoder().encode(SOURCE))
-          .then((buf) => {
-            BUILD = [...new Uint8Array(buf).slice(0, 4)]
-              .map((b) => b.toString(16).padStart(2, "0"))
-              .join("")
-            document.querySelectorAll("proto-sudoku").forEach((el) => el.board && el.render())
-          })
-
         // Saved state uses the Stencil keys and formats, so a game in
         // progress on this origin carries over.
         const PREFIX = "proto-sudoku::"
@@ -118,6 +106,13 @@
         // segment is the one that made the puzzle on the board.
         const ENGINES = { rust: "Rust", blood: "Blood" }
 
+        // A puzzle's number, as in src/seed.js. A link to /?seed=... opens it.
+        const SEED = /^[0-9a-hjkmnp-tv-z]{8}$/
+        const linked = new URL(location).searchParams.get("seed")?.toLowerCase()
+        const clearLink = () => {
+          if (location.search) history.replaceState(null, "", location.pathname)
+        }
+
         const icon = (body, attrs = "") =>
           `<svg width="24" height="24" viewBox="0 0 24 24" role="img" aria-label="title"${attrs}>${body}<path d="M0 0h24v24H0z" fill="none"/></svg>`
         const FINGERPRINT = icon(
@@ -157,9 +152,7 @@ hr{margin-left:0;margin-right:0}
 .tools{display:flex;align-items:flex-start}
 .make{margin-right:.5rem}
 .seg{display:flex}
-.hint{font-size:.75rem;line-height:1rem;color:#4e5964}
-.hint{margin-top:.25rem;text-align:center}
-.build{margin-left:auto;font-size:.75rem;line-height:calc(1/.75);font-style:italic;color:#4e5964}
+.hint{margin-top:.25rem;text-align:center;font-size:.75rem;line-height:1rem;color:#4e5964}
 button{white-space:nowrap;border-radius:.375rem;border:1px solid #4e5964;font-weight:700;margin-right:.25rem;padding:.25rem .5rem;background:oklch(98.5% .002 247.839);color:#001f3f}
 .new,.check{margin-right:.5rem;padding:.5rem .75rem}
 .new{background:#fff;color:#001f3f;margin:0;border-color:#001f3f}
@@ -168,8 +161,15 @@ button{white-space:nowrap;border-radius:.375rem;border:1px solid #4e5964;font-we
 .new:hover{background:#e6e9ef}
 .new[aria-pressed=true]{background:#001f3f;color:#fff}
 .new[aria-pressed=true]:hover{background:#17395c}
+.new[data-engine=blood][aria-pressed=true]{background:#a4161a;border-color:#a4161a}
+.new[data-engine=blood][aria-pressed=true]:hover{background:#8a1216}
 .new:focus-visible{position:relative;outline:2px solid #001f3f;outline-offset:2px}
 .check{background:#ffdc00}
+.seed{align-self:flex-start;margin:0 0 0 auto;padding:.5rem 0;border:1px solid transparent;background:none;font-size:.75rem;font-weight:400;line-height:1rem;color:#4e5964;text-decoration:underline;text-decoration-color:#c5ccd3;text-underline-offset:3px;cursor:pointer}
+.seed:hover{color:#001f3f;text-decoration-color:currentColor}
+.offer{margin-top:.5rem;display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;font-size:.875rem}
+.offer p{margin:0;width:100%}
+.offer button{margin:0}
 .del{background:#ff4136;color:#fff}
 .m{background:#4e5964;color:#fff}
 .alerts{display:flex;flex-direction:column;min-height:32px}
@@ -193,6 +193,7 @@ button{white-space:nowrap;border-radius:.375rem;border:1px solid #4e5964;font-we
 
             // Like Stencil, restore the last game but never fetch on load:
             // a first visit shows a blank grid until Rust or Blood is pressed.
+            // A link to a puzzle is the exception.
             this.reset()
             const data = bag.get("data")
             if (data) {
@@ -205,6 +206,41 @@ button{white-space:nowrap;border-radius:.375rem;border:1px solid #4e5964;font-we
               }
             }
             this.render()
+            if (linked !== undefined) this.open(linked)
+          }
+
+          // Opens the puzzle in the link, but asks first if that would replace
+          // a game with entries in it.
+          open(seed) {
+            if (!SEED.test(seed)) {
+              clearLink()
+              if (!this.list.length) this.error = "That puzzle link isn't valid."
+              else this.note = "That puzzle link isn't valid."
+            } else if (seed === this.seed) clearLink()
+            else if (this.inProgress()) this.offer = seed
+            else return this.refresh("rust", seed)
+            this.render()
+          }
+
+          inProgress() {
+            const mine = this.list.filter((c) => !c.clue)
+            return (
+              mine.some((c) => c.key !== ".") &&
+              mine.some((c) => c.key !== c.value)
+            )
+          }
+
+          async copyLink(el) {
+            const link = `${location.origin}/?seed=${this.seed}`
+            let said = "link copied"
+            try {
+              await navigator.clipboard.writeText(link)
+            } catch {
+              said = "couldn't copy"
+            }
+            const label = `#${this.seed}`
+            el.textContent = said
+            setTimeout(() => (el.textContent = label), 1500)
           }
 
           reset(loading = false) {
@@ -213,6 +249,9 @@ button{white-space:nowrap;border-radius:.375rem;border:1px solid #4e5964;font-we
             this.locs = []
             this.pick = undefined
             this.madeBy = undefined
+            this.seed = undefined
+            this.offer = undefined
+            this.note = undefined
             this.loading = loading
             this.solved = false
             this.error = undefined
@@ -220,7 +259,8 @@ button{white-space:nowrap;border-radius:.375rem;border:1px solid #4e5964;font-we
 
           // puzzle is 81 characters with "." for blanks; ref is the solution
           // in base64. A cell is a clue where the two agree.
-          load({ puzzle = "", ref = "", engine }, inputs = "") {
+          load({ puzzle = "", ref = "", engine, seed }, inputs = "") {
+            this.seed = SEED.test(seed) ? seed : undefined // missing in older saves
             this.madeBy = ENGINES[engine] // unknown in games saved before the choice
             const solution = atob(ref)
             this.list = [...puzzle].map((key, i) => ({
@@ -284,10 +324,12 @@ button{white-space:nowrap;border-radius:.375rem;border:1px solid #4e5964;font-we
 
           // The old board stays up, ignoring input, until the new one arrives.
           // Only a slow load (300ms) blanks it and says so. The latest click wins.
-          async refresh(engine) {
+          async refresh(engine, seed) {
             const turn = (this.turn = (this.turn ?? 0) + 1)
             clearTimeout(this.slow)
             this.busy = true
+            this.offer = undefined
+            this.note = undefined
             this.madeBy = ENGINES[engine] // fill it at once; the reply confirms it
             this.render()
             this.slow = setTimeout(() => {
@@ -296,6 +338,7 @@ button{white-space:nowrap;border-radius:.375rem;border:1px solid #4e5964;font-we
               this.render()
             }, 300)
             const url = new URL(`/api/puzzle?engine=${engine}`, location)
+            if (seed) url.searchParams.set("seed", seed)
             let data, error
             try {
               const res = await getWithRetry(url)
@@ -321,6 +364,7 @@ button{white-space:nowrap;border-radius:.375rem;border:1px solid #4e5964;font-we
               bag.set("inputs", "")
               bag.set("pick", null)
               this.load(data)
+              clearLink()
             }
             this.render()
           }
@@ -333,6 +377,12 @@ button{white-space:nowrap;border-radius:.375rem;border:1px solid #4e5964;font-we
               this.select([...this.board.children].indexOf(el))
             } else if (el.dataset.key) this.input(el.dataset.key)
             else if (el.classList.contains("check")) this.check()
+            else if (el.classList.contains("seed")) return this.copyLink(el)
+            else if (el.classList.contains("open")) return this.refresh("rust", this.offer)
+            else if (el.classList.contains("keep")) {
+              this.offer = undefined
+              clearLink()
+            }
             else return this.refresh(el.dataset.engine)
             this.render()
           }
@@ -388,7 +438,9 @@ button{white-space:nowrap;border-radius:.375rem;border:1px solid #4e5964;font-we
               (list.length === 81 && !solved
                 ? `<button class="check">Check ?</button>`
                 : "") +
-              `<label class="build">${BUILD ? `id-${BUILD}` : ""}</label>`
+              (this.seed
+                ? `<button class="seed" title="Copy a link to this puzzle">#${this.seed}</button>`
+                : "")
 
             if (held) {
               this.tools
@@ -406,7 +458,11 @@ button{white-space:nowrap;border-radius:.375rem;border:1px solid #4e5964;font-we
                 : "") +
               (loading ? alert("Loading...", SPINNER) : "") +
               (error ? alert(esc(error), ALIEN, "ERROR") : "") +
-              (solved ? alert("You solved the puzzle!!") : "")
+              (solved ? alert("You solved the puzzle!!") : "") +
+              (this.note ? alert(esc(this.note)) : "") +
+              (this.offer
+                ? `<div class="offer"><p>This link opens puzzle #${this.offer} and replaces your current game.</p><button class="open">Open it</button><button class="keep">Keep my game</button></div>`
+                : "")
           }
         }
 

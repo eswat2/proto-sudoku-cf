@@ -27,6 +27,8 @@ REMOTE=$(git rev-parse origin/main)
   fail "main is $AHEAD ahead / $BEHIND behind origin/main (push or pull first)"
 }
 
+bash scripts/build-id.sh --check >/dev/null || fail "the build id is stale"
+
 SHA=$(git rev-parse --short HEAD)
 MSG="$SHA $(git log -1 --format=%s)"
 echo "-- deploying $MSG"

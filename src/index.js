@@ -13,6 +13,7 @@ import rustWasm from '../build/index_bg.wasm';
 import { initSync, puzzle_line } from '../build/index.js';
 import bloodWasm from '../blood/puzzle.wasm';
 import { bloodPuzzles } from './blood.js';
+import { randomSeed, seedNumber } from './seed.js';
 
 initSync({ module: rustWasm });
 
@@ -40,9 +41,11 @@ function makeLine(engine, seed) {
 
 // The response the page expects. `ref` is the solution in base64, which hides
 // it from a glance; it doesn't protect it.
-function newPuzzle(wanted) {
-  const [seed] = crypto.getRandomValues(new BigUint64Array(1));
-  const [engine, line] = makeLine(wanted, seed);
+// A link to a puzzle asks for its seed; otherwise it's a new one.
+function newPuzzle(wanted, seed = randomSeed()) {
+  const number = seedNumber(seed);
+  if (number === null) return Response.json({ error: 'not a seed' }, { status: 400 });
+  const [engine, line] = makeLine(wanted, number);
   const puzzle = line.slice(0, 81);
   const blanks = puzzle.split('.').length - 1;
   return Response.json({
@@ -51,6 +54,7 @@ function newPuzzle(wanted) {
     ref: btoa(line.slice(81)),
     tag: 'cloudflare',
     engine,
+    seed,
   });
 }
 
@@ -89,7 +93,7 @@ export default {
     }
     const url = new URL(request.url);
     if (url.pathname === '/api/puzzle' && fromThePage(request, url)) {
-      return newPuzzle(url.searchParams.get('engine'));
+      return newPuzzle(url.searchParams.get('engine'), url.searchParams.get('seed') ?? undefined);
     }
     return notFoundPage(request, env);
   },
