@@ -1,0 +1,8 @@
+/// The puzzle maker in ../src, written in Blood.
+Package {
+    name: "sudoku"
+    version: "0.1.0"
+    src: "."
+    caps: []
+    ffi: Ffi { symbols: ["puzzle_line"] }
+}

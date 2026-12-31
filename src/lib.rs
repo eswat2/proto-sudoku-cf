@@ -1,32 +1,18 @@
-use sudoku::Sudoku;
+//! Makes sudoku puzzles. Our own generator and solver, with no sudoku library.
+//! The same code in another language is in ../blood; a seed gives the same
+//! puzzle in both.
+
+pub mod bands;
+pub mod board;
+pub mod generate;
+
 use wasm_bindgen::prelude::*;
 
-/// A generated puzzle and its solution, both as 81-character lines.
-/// Plain Rust with no wasm types, so benches/puzzle.rs can time it natively.
-pub struct Puzzle {
-    pub puzzle: String,
-    pub solution: String,
-    pub blanks: usize,
-}
-
-pub fn new_puzzle() -> Puzzle {
-    // NOTE:  api has changed from generate_unique to generate...
-    let puzzle = Sudoku::generate().to_str_line().to_string();
-    let blanks = puzzle.matches('.').count();
-
-    // NOTE:  api changed from solve_unique to solution
-    let solution = Sudoku::from_str_line(&puzzle)
-        .ok()
-        .and_then(|s| s.solution())
-        .map(|s| s.to_string())
-        .unwrap_or_default();
-
-    Puzzle { puzzle, solution, blanks }
-}
-
-/// What src/index.js calls: the puzzle's 81 characters, then the solution's 81.
+/// What src/index.js calls: the puzzle's 81 characters ('.' for a blank), then
+/// the solution's 81. JavaScript supplies the random seed.
 #[wasm_bindgen]
-pub fn puzzle_line() -> String {
-    let p = new_puzzle();
-    p.puzzle + &p.solution
+pub fn puzzle_line(seed: u64) -> String {
+    let p = generate::puzzle(seed);
+    let clues = p.clues.iter().map(|&d| if d == 0 { '.' } else { (b'0' + d) as char });
+    clues.chain(p.solution.iter().map(|&d| (b'0' + d) as char)).collect()
 }

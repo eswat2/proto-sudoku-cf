@@ -1,5 +1,6 @@
 // The Worker's entry point: everything to do with the web, in plain JavaScript.
-// The Rust code (src/lib.rs, compiled to WebAssembly) only makes puzzles.
+// The puzzle code, compiled to WebAssembly, only makes puzzles. There are two
+// versions, and the player picks: Rust (src/lib.rs) and Blood (blood/).
 //
 // Why not route in Rust: most requests that get this far are scanners asking
 // for paths like /env.js. Answering those in wasm on a freshly started Worker
@@ -8,15 +9,40 @@
 // The wasm is loaded here, at the top level, on purpose. Startup CPU isn't
 // counted against a request; loading it in fetch() would move that cost into
 // a player's first puzzle.
-import wasm from '../build/index_bg.wasm';
+import rustWasm from '../build/index_bg.wasm';
 import { initSync, puzzle_line } from '../build/index.js';
+import bloodWasm from '../blood/puzzle.wasm';
+import { bloodPuzzles } from './blood.js';
 
-initSync({ module: wasm });
+initSync({ module: rustWasm });
+
+// Blood is pre-alpha, so the game never depends on it: if it can't load or
+// make a puzzle, Rust makes one instead, and `engine` in the response says so.
+let bloodLine = null;
+try {
+  bloodLine = bloodPuzzles(bloodWasm);
+} catch (err) {
+  console.error('blood did not load:', err);
+}
+
+// Both take a 64-bit seed and return the puzzle's 81 characters, then the
+// solution's 81. The same seed gives the same puzzle in both.
+function makeLine(engine, seed) {
+  if (engine === 'blood' && bloodLine) {
+    try {
+      return ['blood', bloodLine(seed)];
+    } catch (err) {
+      console.error('blood failed:', err);
+    }
+  }
+  return ['rust', puzzle_line(seed)];
+}
 
 // The response the page expects. `ref` is the solution in base64, which hides
 // it from a glance; it doesn't protect it.
-function newPuzzle() {
-  const line = puzzle_line();
+function newPuzzle(wanted) {
+  const [seed] = crypto.getRandomValues(new BigUint64Array(1));
+  const [engine, line] = makeLine(wanted, seed);
   const puzzle = line.slice(0, 81);
   const blanks = puzzle.split('.').length - 1;
   return Response.json({
@@ -24,6 +50,7 @@ function newPuzzle() {
     puzzle,
     ref: btoa(line.slice(81)),
     tag: 'cloudflare',
+    engine,
   });
 }
 
@@ -62,7 +89,7 @@ export default {
     }
     const url = new URL(request.url);
     if (url.pathname === '/api/puzzle' && fromThePage(request, url)) {
-      return newPuzzle();
+      return newPuzzle(url.searchParams.get('engine'));
     }
     return notFoundPage(request, env);
   },

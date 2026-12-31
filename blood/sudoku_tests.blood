@@ -1,0 +1,13 @@
+namespace sudoku.tests
+
+test "puzzles have one solution" (seed: u64) {
+    let p = sudoku.generate.puzzle(seed)
+    let a = sudoku.bands.run(p.clues, 2)
+    assert a.found == 1
+    assert a.first == p.solution
+    for i: u64 in 0..81 { assert (p.clues[i] == 0) == (p.clues[80 - i] == 0) }
+}
+
+test "an empty grid has several" {
+    assert sudoku.bands.run([0u8; 81], 2).found == 2
+}

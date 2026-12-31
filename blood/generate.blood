@@ -1,0 +1,75 @@
+/// Makes a puzzle from a 64-bit seed: fill a blank grid at random, then
+/// remove clues in pairs, half a turn apart, while one solution remains. The
+/// same seed gives the same puzzle in both languages.
+/// Twin: ../src/generate.rs
+namespace sudoku.generate
+
+/// SplitMix64.
+struct Random { state: u64 }
+@overflow(wrap)
+fn Random.next(mut r: Random) -> u64 {
+    r.state += 0x9e37_79b9_7f4a_7c15
+    let z: u64 = r.state
+    z = (z ^ (z >> 30)) * 0xbf58_476d_1ce4_e5b9
+    z = (z ^ (z >> 27)) * 0x94d0_49bb_1331_11eb
+    z ^ (z >> 31)
+}
+/// A number from 0 up to, but not including, `n`.
+fn Random.below(mut r: Random, n: u64) -> u64 {
+    ((r.next() >> 32) * n) >> 32
+}
+
+/// Completes the board, trying digits in random order.
+priv fn fill(mut b: sudoku.board.Board, mut r: Random) -> bool {
+    if !sudoku.board.fill_singles(mut b) { return false }
+    if b.left == 0 { return true }
+    let cell: u64 = sudoku.board.tightest(b)
+    let options: u16 = b.options[cell]
+    while options != 0 {
+        let m: u16 = options
+        for _i: u64 in 0..r.below(options.popcount().to_u64()) { m &= m - 1 }
+        let bit: u16 = m & m.wrapping_neg()
+        options ^= bit
+        let next = b
+        sudoku.board.place(mut next, cell, bit)
+        if fill(mut next, mut r) {
+            b = next
+            return true
+        }
+    }
+    false
+}
+
+pub struct Puzzle {
+    pub clues: [u8; 81]
+    pub solution: [u8; 81]
+}
+
+pub fn puzzle(seed: u64) -> Puzzle {
+    let r = Random { state: seed }
+    let b = sudoku.board.BLANK
+    fill(mut b, mut r)
+    let solution: [u8; 81] = b.grid
+    let clues: [u8; 81] = solution
+
+    // Cells 0-40, shuffled. Each stands for itself and its partner, 80 - cell.
+    let order = [0u8; 41]
+    for i: u64 in 0..41 { order[i] = i.to_u8() }
+    for i: u64 in 0..40 {
+        let j: u64 = i + r.below(41 - i)
+        let keep: u8 = order[i]
+        order[i] = order[j]
+        order[j] = keep
+    }
+
+    for i: u64 in 0..41 {
+        let a: u64 = order[i].to_u64()
+        clues[a] = 0
+        clues[80 - a] = 0
+        if sudoku.bands.run(clues, 2).found != 1 {
+            clues[a] = solution[a]
+            clues[80 - a] = solution[80 - a]
+        }
+    }
+    Puzzle { clues, solution }
+}

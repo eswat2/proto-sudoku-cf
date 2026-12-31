@@ -1,0 +1,115 @@
+/// A board that fills in what must follow. After each digit it fills every cell
+/// with only one option (a naked single) and every digit with only one place
+/// left in a row, column or box (a hidden single). Twin: ../src/board.rs
+namespace sudoku.board
+
+priv const ALL: u16 = 0x1ff
+
+/// The 9 cells of each row (0-8), column (9-17) and box (18-26).
+priv fn unit_table() -> [[u8; 9]; 27] {
+    let t = [[0u8; 9]; 27]
+    for u: u64 in 0..9 {
+        for k: u64 in 0..9 {
+            t[u][k] = (u * 9 + k).to_u8()
+            t[9 + u][k] = (k * 9 + u).to_u8()
+            t[18 + u][k] = ((u / 3 * 3 + k / 3) * 9 + u % 3 * 3 + k % 3).to_u8()
+        }
+    }
+    t
+}
+/// The 20 other cells that share a row, column or box with each cell.
+priv fn peer_table() -> [[u8; 20]; 81] {
+    let t = [[0u8; 20]; 81]
+    for a: u64 in 0..81 {
+        let n: u64 = 0
+        for b: u64 in 0..81 {
+            let same = a / 9 == b / 9 || a % 9 == b % 9 || (a / 27 == b / 27 && a % 9 / 3 == b % 9 / 3)
+            if same && a != b {
+                t[a][n] = b.to_u8()
+                n += 1
+            }
+        }
+    }
+    t
+}
+priv const UNITS: [[u8; 9]; 27] = unit_table()
+priv const PEERS: [[u8; 20]; 81] = peer_table()
+
+/// Copied before each guess, so there is nothing to undo.
+@derive(Copy)
+struct Board {
+    /// Digits still possible in each empty cell; 0 once a cell is filled.
+    options: [u16; 81]
+    /// Digits already placed in each unit.
+    used: [u16; 27]
+    grid: [u8; 81]
+    left: u32
+}
+
+const BLANK: Board = Board { options: [ALL; 81], used: [0u16; 27], grid: [0u8; 81], left: 81 }
+
+fn place(mut b: Board, cell: u64, bit: u16) {
+    b.grid[cell] = bit.trailing_zeros().to_u8() + 1
+    b.options[cell] = 0
+    b.left -= 1
+    b.used[cell / 9] |= bit
+    b.used[9 + cell % 9] |= bit
+    b.used[18 + cell / 27 * 3 + cell % 9 / 3] |= bit
+    for p in PEERS[cell] { b.options[p.to_u64()] &= ~bit }
+}
+
+/// Fills singles until there are none left. False if the board can't be solved.
+fn fill_singles(mut b: Board) -> bool {
+    while true {
+        let before: u32 = b.left
+
+        for cell: u64 in 0..81 {
+            if b.grid[cell] == 0 {
+                let m: u16 = b.options[cell]
+                if m == 0 { return false }
+                if m & (m - 1) == 0 { place(mut b, cell, m) }
+            }
+        }
+
+        for u: u64 in 0..27 {
+            let once: u16 = 0
+            let twice: u16 = 0
+            for c in UNITS[u] {
+                let m: u16 = b.options[c.to_u64()]
+                twice |= once & m
+                once |= m
+            }
+            if (once | b.used[u]) != ALL { return false }
+            let single: u16 = once & ~twice
+            while single != 0 {
+                let bit: u16 = single & single.wrapping_neg()
+                single ^= bit
+                let k: u64 = 0
+                while k < 9 && b.options[UNITS[u][k].to_u64()] & bit == 0 { k += 1 }
+                // Gone: its only cell was just filled with another digit.
+                if k == 9 { return false }
+                place(mut b, UNITS[u][k].to_u64(), bit)
+            }
+        }
+
+        if b.left == before { return true }
+    }
+    false
+}
+
+/// The empty cell with the fewest options.
+fn tightest(b: Board) -> u64 {
+    let best: u64 = 0
+    let fewest: u16 = 10
+    for cell: u64 in 0..81 {
+        if b.grid[cell] == 0 {
+            let n: u16 = b.options[cell].popcount()
+            if n < fewest {
+                best = cell
+                fewest = n
+                if n == 2 { break }
+            }
+        }
+    }
+    best
+}

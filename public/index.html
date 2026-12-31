@@ -113,6 +113,10 @@
           }
         }
 
+        // Who makes the next puzzle. Both give the same kind of puzzle; the
+        // choice is there because the generator was written twice.
+        const ENGINES = { rust: "Rust", blood: "Blood" }
+
         const icon = (body, attrs = "") =>
           `<svg width="24" height="24" viewBox="0 0 24 24" role="img" aria-label="title"${attrs}>${body}<path d="M0 0h24v24H0z" fill="none"/></svg>`
         const FINGERPRINT = icon(
@@ -150,8 +154,14 @@ h1{margin:2.75rem 0;text-align:center;text-transform:uppercase;color:#ff4136;fon
 .keys{margin-top:.5rem;display:flex;justify-content:flex-end}
 hr{margin-left:0;margin-right:0}
 .tools{display:flex}
-.build{margin-left:auto;vertical-align:top;font-size:.75rem;line-height:calc(1/.75);font-style:italic;color:#4e5964}
-button{border-radius:.375rem;border:1px solid #4e5964;font-weight:700;margin-right:.25rem;padding:.25rem .5rem;background:oklch(98.5% .002 247.839);color:#001f3f}
+.side{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;justify-content:space-between}
+.build{font-size:.75rem;line-height:calc(1/.75);font-style:italic;color:#4e5964}
+button{white-space:nowrap;border-radius:.375rem;border:1px solid #4e5964;font-weight:700;margin-right:.25rem;padding:.25rem .5rem;background:oklch(98.5% .002 247.839);color:#001f3f}
+.by{display:flex;margin:-.1875rem 0 -.25rem}
+.by button{margin:0;padding:0 .5rem;min-height:24px;font-size:.75rem;font-weight:400;color:#4e5964;border-color:#aaa}
+.by button:first-child{border-radius:.375rem 0 0 .375rem}
+.by button:last-child{border-radius:0 .375rem .375rem 0;border-left:0}
+.by button[aria-pressed=true]{background:#4e5964;border-color:#4e5964;color:#fff;font-weight:700}
 .new,.check{margin-right:.5rem;padding:.5rem .75rem}
 .new{background:#001f3f;color:#fff}
 .check{background:#ffdc00}
@@ -163,7 +173,8 @@ button{border-radius:.375rem;border:1px solid #4e5964;font-weight:700;margin-rig
 .spin{animation:spin 1s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .salute{margin-right:.25rem;font-weight:700}
-.msg{font-style:italic}`
+.msg{font-style:italic}
+.made{color:#4e5964;font-size:.875rem}`
 
         class ProtoSudoku extends HTMLElement {
           connectedCallback() {
@@ -178,6 +189,7 @@ button{border-radius:.375rem;border:1px solid #4e5964;font-weight:700;margin-rig
 
             // Like Stencil, restore the last game but never fetch on load:
             // a first visit shows a blank grid until New Puzzle.
+            this.engine = ENGINES[bag.get("engine")] ? bag.get("engine") : "rust"
             this.reset()
             const data = bag.get("data")
             if (data) {
@@ -197,6 +209,7 @@ button{border-radius:.375rem;border:1px solid #4e5964;font-weight:700;margin-rig
             this.keys = []
             this.locs = []
             this.pick = undefined
+            this.madeBy = undefined
             this.loading = loading
             this.solved = false
             this.error = undefined
@@ -204,7 +217,8 @@ button{border-radius:.375rem;border:1px solid #4e5964;font-weight:700;margin-rig
 
           // puzzle is 81 characters with "." for blanks; ref is the solution
           // in base64. A cell is a clue where the two agree.
-          load({ puzzle = "", ref = "" }, inputs = "") {
+          load({ puzzle = "", ref = "", engine }, inputs = "") {
+            this.madeBy = ENGINES[engine] // unknown in games saved before the choice
             const solution = atob(ref)
             this.list = [...puzzle].map((key, i) => ({
               key,
@@ -270,7 +284,7 @@ button{border-radius:.375rem;border:1px solid #4e5964;font-weight:700;margin-rig
             bag.set("inputs", "")
             bag.set("pick", null)
             this.render()
-            const url = new URL("/api/puzzle", location)
+            const url = new URL(`/api/puzzle?engine=${this.engine}`, location)
             try {
               const res = await getWithRetry(url)
               if (!res.ok) {
@@ -299,12 +313,20 @@ button{border-radius:.375rem;border:1px solid #4e5964;font-weight:700;margin-rig
               this.select([...this.board.children].indexOf(el))
             } else if (el.dataset.key) this.input(el.dataset.key)
             else if (el.classList.contains("check")) this.check()
+            else if (el.dataset.engine) {
+              // For the next puzzle: the one on the board stays.
+              this.engine = el.dataset.engine
+              bag.set("engine", this.engine)
+              this.render()
+              this.tools.querySelector(`[data-engine=${this.engine}]`).focus()
+              return
+            }
             else return this.refresh()
             this.render()
           }
 
           render() {
-            const { list, pick, locs, keys, solved, loading, error } = this
+            const { list, pick, locs, keys, solved, loading, error, madeBy } = this
 
             // With no puzzle (first visit, loading, error), draw a blank grid.
             const cells = list.length
@@ -345,7 +367,15 @@ button{border-radius:.375rem;border:1px solid #4e5964;font-weight:700;margin-rig
               (list.length === 81 && !solved
                 ? `<button class="check">Check ?</button>`
                 : "") +
-              `<label class="build">${BUILD ? `id-${BUILD}` : ""}</label>`
+              `<div class="side"><label class="build">${BUILD ? `id-${BUILD}` : ""}</label>` +
+              `<div class="by" role="group" aria-label="Language that makes the next puzzle">${Object.entries(
+                ENGINES,
+              )
+                .map(
+                  ([id, name]) =>
+                    `<button data-engine="${id}" aria-pressed="${id === this.engine}">${name}</button>`,
+                )
+                .join("")}</div></div>`
 
             const alert = (message, lead = ALIEN, salute = "") =>
               `<div class="alert">${lead}${salute ? `<label class="salute">${salute}:</label>` : ""}<label class="msg">${message}</label></div>`
@@ -357,7 +387,10 @@ button{border-radius:.375rem;border:1px solid #4e5964;font-weight:700;margin-rig
                 : "") +
               (loading ? alert("Loading...", SPINNER) : "") +
               (error ? alert(esc(error), ALIEN, "ERROR") : "") +
-              (solved ? alert("You solved the puzzle!!") : "")
+              (solved ? alert("You solved the puzzle!!") : "") +
+              (madeBy && !solved
+                ? `<div class="alert made">Made in ${madeBy}.${madeBy !== ENGINES[this.engine] ? ` Next: ${ENGINES[this.engine]}.` : ""}</div>`
+                : "")
           }
         }
 

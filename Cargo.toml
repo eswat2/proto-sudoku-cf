@@ -1,21 +1,19 @@
 [package]
 name = "rust-sudoku-api"
-version = "0.2.0"
+version = "0.3.0"
 authors = ["Richard Hess <eswat2@gmail.com>"]
 edition = "2021"
-license = "AGPL-3.0-or-later"
+license = "MIT"
 repository = "https://github.com/eswat2/proto-sudoku-cf"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
 [lib]
-# rlib lets benches/ link the crate natively
+# rlib lets benches/ and tests/ link the crate natively
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 wasm-bindgen = "0.2"
-sudoku = "0.8.0"
-getrandom = { version = "0.2", features = ["js"] }
 
 [dev-dependencies]
 criterion = "0.8"
@@ -25,5 +23,9 @@ name = "puzzle"
 harness = false
 
 [profile.release]
-opt-level = "s"
+opt-level = 3
 lto = true
+
+# The tests check puzzles with a slow, simple solver.
+[profile.test]
+opt-level = 3

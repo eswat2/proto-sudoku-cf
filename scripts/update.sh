@@ -9,9 +9,8 @@
 #   bash scripts/update.sh --dry-run   # report only, change nothing
 #   bash scripts/update.sh --quiet     # no output when nothing changed
 #
-# why not plain `cargo outdated`?  the getrandom 0.2 "js" pin makes it
-# list dozens of "Removed" rows, and it always lists major bumps that
-# cargo update can't apply.  a changed Cargo.lock is the real signal.
+# why not plain `cargo outdated`?  it always lists major bumps that cargo
+# update can't apply.  a changed Cargo.lock is the real signal.
 set -euo pipefail
 
 cd "$(git rev-parse --show-toplevel)"
@@ -22,7 +21,7 @@ for arg in "$@"; do
   case "$arg" in
     --dry-run) DRY=1 ;;
     --quiet)   QUIET=1 ;;
-    -h|--help) sed -n '3,14p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '3,13p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "-- unknown option: $arg" >&2; exit 2 ;;
   esac
 done
@@ -33,7 +32,7 @@ fail () { echo "-- update refused: $1" >&2; exit 1; }
 # report root deps with a newer major version (not applied)
 majors () {
   local out
-  out=$(cargo outdated --root-deps-only --exclude getrandom 2>/dev/null || true)
+  out=$(cargo outdated --root-deps-only 2>/dev/null || true)
   if [ -z "$out" ] || grep -q "All dependencies are up to date" <<<"$out"; then
     say "no major-version bumps"
   else
