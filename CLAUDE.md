@@ -165,7 +165,9 @@ The build needs the wasm target (`rustup target add wasm32-unknown-unknown`).
   so there's no separate setting to keep in step. Neither side is filled on a
   first visit, after an error, or for games saved before this.
 - The latest press wins: `refresh()` ignores a reply that a newer press has
-  overtaken.
+  overtaken. The old board stays up, ignoring input, until the new one arrives;
+  only after 300ms does it go blank and say "Loading...", which Stencil did at
+  once. A failed load leaves the saved game alone, so a reload brings it back.
 - Saved state keeps Stencil's keys and formats, so games carry over:
   `proto-sudoku::data` (the API response), `::inputs` (81 characters) and
   `::pick` (a cell index or `null`).

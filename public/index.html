@@ -282,14 +282,21 @@ button{white-space:nowrap;border-radius:.375rem;border:1px solid #4e5964;font-we
             if (!errors && clues + found === 81) this.solved = true
           }
 
+          // The old board stays up, ignoring input, until the new one arrives.
+          // Only a slow load (300ms) blanks it and says so. The latest click wins.
           async refresh(engine) {
-            const turn = (this.turn = (this.turn ?? 0) + 1) // the latest click wins
-            this.reset(true)
+            const turn = (this.turn = (this.turn ?? 0) + 1)
+            clearTimeout(this.slow)
+            this.busy = true
             this.madeBy = ENGINES[engine] // fill it at once; the reply confirms it
-            bag.set("inputs", "")
-            bag.set("pick", null)
             this.render()
+            this.slow = setTimeout(() => {
+              this.reset(true)
+              this.madeBy = ENGINES[engine]
+              this.render()
+            }, 300)
             const url = new URL(`/api/puzzle?engine=${engine}`, location)
+            let data, error
             try {
               const res = await getWithRetry(url)
               if (!res.ok) {
@@ -297,24 +304,30 @@ button{white-space:nowrap;border-radius:.375rem;border:1px solid #4e5964;font-we
                   `Request failed with status code ${res.status} ${res.statusText}: GET ${url}`,
                 )
               }
-              const data = await res.json()
-              if (turn !== this.turn) return
-              bag.set("data", data)
-              this.load(data)
+              data = await res.json()
             } catch (err) {
-              if (turn !== this.turn) return
-              console.log("-- ", err.message)
-              console.log(err)
-              this.error = err.message
-              this.madeBy = undefined
+              error = err
             }
-            this.loading = false
+            if (turn !== this.turn) return
+            clearTimeout(this.slow)
+            this.busy = false
+            this.reset()
+            if (error) {
+              console.log("-- ", error.message)
+              console.log(error)
+              this.error = error.message
+            } else {
+              bag.set("data", data)
+              bag.set("inputs", "")
+              bag.set("pick", null)
+              this.load(data)
+            }
             this.render()
           }
 
           onClick(e) {
             const el = e.target.closest(".cell, button")
-            if (!el) return
+            if (!el || (this.busy && !el.dataset.engine)) return
             if (el.classList.contains("cell")) {
               if (this.solved) return
               this.select([...this.board.children].indexOf(el))
