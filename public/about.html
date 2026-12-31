@@ -548,7 +548,7 @@
     <div>
       <span class="eyebrow">sudoku · on Cloudflare</span>
       <h1 class="headline">A fresh puzzle, <em>whenever you want one.</em></h1>
-      <p class="sub">Classic 9×9 sudoku in the browser. Press New Puzzle, fill in the blanks, and check your work as you go. Every puzzle is generated on demand by a small program running at the edge, in your choice of two languages. No accounts, no ads, nothing to install.</p>
+      <p class="sub">Classic 9×9 sudoku in the browser. Press Rust or Blood for a new puzzle, fill in the blanks, and check your work as you go. Every puzzle is generated on demand by a small program running at the edge, in your choice of two languages. No accounts, no ads, nothing to install.</p>
       <div class="cta-row">
         <a class="btn-primary" href="/">Play now</a>
         <a class="gh-link" href="/architecture">How it's built</a>
@@ -571,15 +571,15 @@
     </div>
     <div class="steps">
       <div class="step">
-        <figure><img src="/images/about-new.webp" width="600" height="1038" alt="A new puzzle: the SUDOKU title, a 9×9 board with the clues shaded grey, the New Puzzle and Check ? buttons, and a choice of Rust or Blood" loading="lazy"></figure>
+        <figure><img src="/images/about-new.webp" width="600" height="1052" alt="A new puzzle: the SUDOKU title, a 9×9 board with the clues shaded grey, a two-part Rust and Blood button captioned new puzzle, with Rust filled in, and a Check ? button" loading="lazy"></figure>
         <div class="step-body">
           <div class="step-tag">STEP 1</div>
           <h3>Start a puzzle</h3>
-          <p>Press New Puzzle and a fresh board arrives in a blink, usually with 25 to 30 clues. Every one has exactly one solution.</p>
+          <p>Press Rust or Blood, the two languages that can make it, and a fresh board arrives in a blink, usually with 25 to 30 clues. Every one has exactly one solution.</p>
         </div>
       </div>
       <div class="step">
-        <figure><img src="/images/about-pick.webp" width="600" height="1082" alt="A puzzle in progress: one empty cell selected in red, its row, column and box highlighted in green, and buttons for the two digits it could still be, 7 and 8" loading="lazy"></figure>
+        <figure><img src="/images/about-pick.webp" width="600" height="1096" alt="A puzzle in progress: one empty cell selected in red, its row, column and box highlighted in green, and buttons for the two digits it could still be, 7 and 9" loading="lazy"></figure>
         <div class="step-body">
           <div class="step-tag">STEP 2</div>
           <h3>Pick a cell, pick a digit</h3>
@@ -587,7 +587,7 @@
         </div>
       </div>
       <div class="step">
-        <figure><img src="/images/about-solved.webp" width="600" height="1038" alt="A finished board with every cell filled and the message: You solved the puzzle!!" loading="lazy"></figure>
+        <figure><img src="/images/about-solved.webp" width="600" height="1052" alt="A finished board with every cell filled and the message: You solved the puzzle!!" loading="lazy"></figure>
         <div class="step-body">
           <div class="step-tag">STEP 3</div>
           <h3>Check, fix, finish</h3>
@@ -625,7 +625,7 @@
       <div class="spec-copy">
         <span class="eyebrow">rust · blood</span>
         <h2>One generator, written twice</h2>
-        <p>The puzzle API started life as an Actix server on Heroku and went quiet when Heroku's free tier ended. Now it runs on Cloudflare Workers, next to the page that calls it, with a puzzle generator and solver of its own instead of a library. There are two versions, one in Rust and one in <a href="https://github.com/anomalyco/blood">Blood</a>, a young systems language. The buttons under the board choose which makes your next puzzle. From the same starting number, both make the same puzzle, in about a tenth of a millisecond.</p>
+        <p>The puzzle API started life as an Actix server on Heroku and went quiet when Heroku's free tier ended. Now it runs on Cloudflare Workers, next to the page that calls it, with a puzzle generator and solver of its own instead of a library. There are two versions, one in Rust and one in <a href="https://github.com/anomalyco/blood">Blood</a>, a young systems language. Press either name under the board for a new puzzle made that way; the filled one made the puzzle you're playing. From the same starting number, both make the same puzzle, in about a tenth of a millisecond.</p>
         <p>The page is just as lean. The whole game is one small file, about <code>7 KB</code> compressed, written as a plain web component with no framework and no build step.</p>
       </div>
       <div class="spec-links">

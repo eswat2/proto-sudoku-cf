@@ -155,18 +155,20 @@ The build needs the wasm target (`rustup target add wasm32-unknown-unknown`).
     silently. A full board isn't solved until Check finds every cell right.
   - The keypad lists the digits no peer holds, worked out when the cell is
     selected and not refreshed after an entry.
-  - Nothing is fetched until New Puzzle.
+  - Nothing is fetched until Rust or Blood is pressed.
   - The fetch matches ky's: a 10s timeout across all tries, and two retries
     (300ms, then 600ms) on a network error or a retryable status.
-- **A fourth deliberate difference:** two small buttons, Rust and Blood, sit
-  under the id label in the toolbar's right corner. They choose who makes the
-  *next* puzzle and never touch the one on the board. During play the alerts
-  row says "Made in Rust.", plus "Next: Blood." when the choice differs. Both
-  use space that was already there, so the page is no taller. Rust is the
-  default. Games saved before this have no `engine` and show no such line.
+- **A fourth deliberate difference:** New Puzzle is one segmented button, Rust
+  and Blood, with a grey "new puzzle" caption under it. Pressing either side
+  makes a new puzzle with that language, and the filled side is the one that
+  made the puzzle on the board. That comes from `engine` in the saved response,
+  so there's no separate setting to keep in step. Neither side is filled on a
+  first visit, after an error, or for games saved before this.
+- The latest press wins: `refresh()` ignores a reply that a newer press has
+  overtaken.
 - Saved state keeps Stencil's keys and formats, so games carry over:
   `proto-sudoku::data` (the API response), `::inputs` (81 characters) and
-  `::pick` (a cell index or `null`). `::engine` is new: `rust` or `blood`.
+  `::pick` (a cell index or `null`).
 - **One deliberate difference:** every entry is saved as it's made, so a
   reload keeps unchecked entries. Stencil saved `::inputs` only on Check.
 - **A second deliberate difference:** About, Architecture and eswat2.app links sit in
@@ -177,13 +179,13 @@ The build needs the wasm target (`rustup target add wasm32-unknown-unknown`).
   below keeps each link 24px tall. The underline is a light `#c5ccd3`, so it
   marks links on touch screens without weighing on the header; on hover the
   text and underline turn navy `#001f3f`, as the fingerprint does. They use space the title's top margin already
-  reserves, so the page stays 627px tall and still fits a phone without
+  reserves, so they add no height: the page is 635px tall and still fits a phone without
   scrolling. Don't move them to a footer below the board: that pushes the
   game into scrolling.
 - **A third deliberate difference:** with no puzzle (first visit, loading or a
   failed fetch) the board draws 81 blank cells, where Stencil left a bare
   rectangle. The welcome line shows only then, not during play. `.alerts`
-  keeps a 44px `min-height` (one alert) so the page doesn't jump when it goes.
+  keeps a 32px `min-height` (one alert) so the page doesn't jump when it goes.
 - The toolbar's bottom-right label, where Stencil showed its Tailwind
   version, reads `id-<hash>`: the first 8 hex characters of a SHA-256 of
   the inline script, computed in the browser. It changes whenever the code

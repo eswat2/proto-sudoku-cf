@@ -19,6 +19,7 @@
 /* Routes in a dl: one code chip per route, wrapping as a group. */
 .routes{display:flex;flex-wrap:wrap;gap:.3rem .4rem}
 .routes code{white-space:nowrap}
+@media (max-width:380px){.routes code{white-space:normal}}
 footer p{margin:.5rem 0 0}
 
 /* The one accent, the house's --pre blue: the path a request takes through the

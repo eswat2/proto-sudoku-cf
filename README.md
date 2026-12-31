@@ -1,6 +1,6 @@
 # proto-sudoku-cf
 
-a sudoku game on Cloudflare Workers, with its own puzzle generator and solver: written in Rust, then again in [Blood][blood], both compiled to WebAssembly behind a small JavaScript router. the player picks which one makes the next puzzle...
+a sudoku game on Cloudflare Workers, with its own puzzle generator and solver: written in Rust, then again in [Blood][blood], both compiled to WebAssembly behind a small JavaScript router. one button with two halves makes a new puzzle, and shows which language made the one on the board...
 
 - [sudoku.eswat2.app][app] -- _the page, a single-file vanilla web component (no build, no dependencies)_
 - [sudoku.eswat2.app/api-sample][app-sample] -- _a sample api response (the api itself answers only the page)_

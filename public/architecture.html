@@ -84,9 +84,9 @@
         <div class="chips"><span class="chip quiet">No build step</span></div>
       </div>
       <dl>
-        <dt>&lt;proto-sudoku&gt;</dt><dd>The whole game. A vanilla custom element in its own Shadow DOM, with plain CSS: the board, the digit buttons, New Puzzle, Check ?, the Rust or Blood choice and the status line. It calls the relative path <code>/api/puzzle</code>.</dd>
+        <dt>&lt;proto-sudoku&gt;</dt><dd>The whole game. A vanilla custom element in its own Shadow DOM, with plain CSS: the board, the digit buttons, the Rust and Blood button that makes a new puzzle, Check ? and the status line. It calls the relative path <code>/api/puzzle</code>.</dd>
         <dt>store</dt><dd>State in memory. Holds the 81 cells, the picked cell and its peers (row, column, box), and the legal digits for it. Decodes <code>ref</code> once, so Check compares every entry locally, with no second request.</dd>
-        <dt>localStorage</dt><dd>Survives a reload. The puzzle, the picked cell, and every entry, saved as you make it, so a reload keeps the board as you left it. Your choice of language is kept too.</dd>
+        <dt>localStorage</dt><dd>Survives a reload. The puzzle, the picked cell, and every entry, saved as you make it, so a reload keeps the board as you left it.</dd>
       </dl>
       <p class="why">The whole game is inline in <code>index.html</code>, with no framework, no dependencies and no build step: <b>about 7 KB compressed</b>. A cold load of the live page is about 8.5 KB, favicon and headers included. It replaced the Stencil component <code>proto-sudoku-wc</code>, which took about 48 KB in seven requests, mostly from jsDelivr, and it keeps that component's look, behaviour and saved-game keys. The toolbar shows <code>id-</code> and a short hash of the page's code, so you can tell at a glance which version a browser is running.</p>
     </article>
@@ -147,7 +147,7 @@
       </div>
       <dl>
         <dt>Response</dt><dd><code>/api/puzzle</code>: <code>puzzle</code> (81 characters, dots for blanks), <code>ref</code> (the solution in base64), <code>metrics</code> (blanks and clues), <code>tag</code> (<code>"cloudflare"</code>) and <code>engine</code> (<code>"rust"</code> or <code>"blood"</code>), saved by the component.</dd>
-        <dt>Saved</dt><dd><code>localStorage</code>, under <code>proto-sudoku::</code>: <code>data</code> (the response), <code>inputs</code> (your entries), <code>pick</code> (the selected cell) and <code>engine</code> (your choice for the next puzzle).</dd>
+        <dt>Saved</dt><dd><code>localStorage</code>, under <code>proto-sudoku::</code>: <code>data</code> (the response), <code>inputs</code> (your entries) and <code>pick</code> (the selected cell). The language is part of <code>data</code>, so the button always shows who made the puzzle on the board.</dd>
       </dl>
       <p class="why">The solution ships with the puzzle <b>on purpose</b>: it's a casual game, and checking in the browser beats a round trip. Base64 hides the answer from a glance; it doesn't protect it.</p>
     </article>

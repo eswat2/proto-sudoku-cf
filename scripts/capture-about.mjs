@@ -98,7 +98,7 @@ await send('Page.navigate', { url: BASE + '/' });
 await sleep(1500);
 
 // 1. A fresh puzzle.
-await run(`button('New Puzzle').click(); await wait(1500); return true;`);
+await run(`root().querySelector('.new').click(); await wait(1500); return true;`);
 await shot('new');
 
 // 2. Part-way through: about a third of the blanks filled, one empty cell picked.

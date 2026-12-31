@@ -113,8 +113,9 @@
           }
         }
 
-        // Who makes the next puzzle. Both give the same kind of puzzle; the
-        // choice is there because the generator was written twice.
+        // The generator was written twice, so New Puzzle is one button in two
+        // segments. Both give the same kind of puzzle. The filled
+        // segment is the one that made the puzzle on the board.
         const ENGINES = { rust: "Rust", blood: "Blood" }
 
         const icon = (body, attrs = "") =>
@@ -153,28 +154,31 @@ h1{margin:2.75rem 0;text-align:center;text-transform:uppercase;color:#ff4136;fon
 .u{color:#ff4136}
 .keys{margin-top:.5rem;display:flex;justify-content:flex-end}
 hr{margin-left:0;margin-right:0}
-.tools{display:flex}
-.side{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;justify-content:space-between}
-.build{font-size:.75rem;line-height:calc(1/.75);font-style:italic;color:#4e5964}
+.tools{display:flex;align-items:flex-start}
+.make{margin-right:.5rem}
+.seg{display:flex}
+.hint{font-size:.75rem;line-height:1rem;color:#4e5964}
+.hint{margin-top:.25rem;text-align:center}
+.build{margin-left:auto;font-size:.75rem;line-height:calc(1/.75);font-style:italic;color:#4e5964}
 button{white-space:nowrap;border-radius:.375rem;border:1px solid #4e5964;font-weight:700;margin-right:.25rem;padding:.25rem .5rem;background:oklch(98.5% .002 247.839);color:#001f3f}
-.by{display:flex;margin:-.1875rem 0 -.25rem}
-.by button{margin:0;padding:0 .5rem;min-height:24px;font-size:.75rem;font-weight:400;color:#4e5964;border-color:#aaa}
-.by button:first-child{border-radius:.375rem 0 0 .375rem}
-.by button:last-child{border-radius:0 .375rem .375rem 0;border-left:0}
-.by button[aria-pressed=true]{background:#4e5964;border-color:#4e5964;color:#fff;font-weight:700}
 .new,.check{margin-right:.5rem;padding:.5rem .75rem}
-.new{background:#001f3f;color:#fff}
+.new{background:#fff;color:#001f3f;margin:0;border-color:#001f3f}
+.new:first-child{border-radius:.375rem 0 0 .375rem}
+.new:last-child{border-radius:0 .375rem .375rem 0;border-left:0}
+.new:hover{background:#e6e9ef}
+.new[aria-pressed=true]{background:#001f3f;color:#fff}
+.new[aria-pressed=true]:hover{background:#17395c}
+.new:focus-visible{position:relative;outline:2px solid #001f3f;outline-offset:2px}
 .check{background:#ffdc00}
 .del{background:#ff4136;color:#fff}
 .m{background:#4e5964;color:#fff}
-.alerts{display:flex;flex-direction:column;min-height:44px}
-.alert{margin-top:1.25rem;display:flex;height:24px;align-items:center}
+.alerts{display:flex;flex-direction:column;min-height:32px}
+.alert{margin-top:.5rem;display:flex;height:24px;align-items:center}
 .icon{margin-right:.5rem}
 .spin{animation:spin 1s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .salute{margin-right:.25rem;font-weight:700}
-.msg{font-style:italic}
-.made{color:#4e5964;font-size:.875rem}`
+.msg{font-style:italic}`
 
         class ProtoSudoku extends HTMLElement {
           connectedCallback() {
@@ -188,8 +192,7 @@ button{white-space:nowrap;border-radius:.375rem;border:1px solid #4e5964;font-we
             root.addEventListener("click", (e) => this.onClick(e))
 
             // Like Stencil, restore the last game but never fetch on load:
-            // a first visit shows a blank grid until New Puzzle.
-            this.engine = ENGINES[bag.get("engine")] ? bag.get("engine") : "rust"
+            // a first visit shows a blank grid until Rust or Blood is pressed.
             this.reset()
             const data = bag.get("data")
             if (data) {
@@ -279,12 +282,14 @@ button{white-space:nowrap;border-radius:.375rem;border:1px solid #4e5964;font-we
             if (!errors && clues + found === 81) this.solved = true
           }
 
-          async refresh() {
+          async refresh(engine) {
+            const turn = (this.turn = (this.turn ?? 0) + 1) // the latest click wins
             this.reset(true)
+            this.madeBy = ENGINES[engine] // fill it at once; the reply confirms it
             bag.set("inputs", "")
             bag.set("pick", null)
             this.render()
-            const url = new URL(`/api/puzzle?engine=${this.engine}`, location)
+            const url = new URL(`/api/puzzle?engine=${engine}`, location)
             try {
               const res = await getWithRetry(url)
               if (!res.ok) {
@@ -293,15 +298,17 @@ button{white-space:nowrap;border-radius:.375rem;border:1px solid #4e5964;font-we
                 )
               }
               const data = await res.json()
+              if (turn !== this.turn) return
               bag.set("data", data)
               this.load(data)
             } catch (err) {
+              if (turn !== this.turn) return
               console.log("-- ", err.message)
               console.log(err)
               this.error = err.message
-            } finally {
-              this.loading = false
+              this.madeBy = undefined
             }
+            this.loading = false
             this.render()
           }
 
@@ -313,15 +320,7 @@ button{white-space:nowrap;border-radius:.375rem;border:1px solid #4e5964;font-we
               this.select([...this.board.children].indexOf(el))
             } else if (el.dataset.key) this.input(el.dataset.key)
             else if (el.classList.contains("check")) this.check()
-            else if (el.dataset.engine) {
-              // For the next puzzle: the one on the board stays.
-              this.engine = el.dataset.engine
-              bag.set("engine", this.engine)
-              this.render()
-              this.tools.querySelector(`[data-engine=${this.engine}]`).focus()
-              return
-            }
-            else return this.refresh()
+            else return this.refresh(el.dataset.engine)
             this.render()
           }
 
@@ -362,20 +361,27 @@ button{white-space:nowrap;border-radius:.375rem;border:1px solid #4e5964;font-we
                 )
                 .join("")
 
+            // Drawing replaces the buttons, so keep keyboard focus on the same one.
+            const held = this.shadowRoot.activeElement?.dataset.engine
             this.tools.innerHTML =
-              `<button class="new">New Puzzle</button>` +
-              (list.length === 81 && !solved
-                ? `<button class="check">Check ?</button>`
-                : "") +
-              `<div class="side"><label class="build">${BUILD ? `id-${BUILD}` : ""}</label>` +
-              `<div class="by" role="group" aria-label="Language that makes the next puzzle">${Object.entries(
+              `<div class="make"><div class="seg" role="group" aria-label="New puzzle">${Object.entries(
                 ENGINES,
               )
                 .map(
                   ([id, name]) =>
-                    `<button data-engine="${id}" aria-pressed="${id === this.engine}">${name}</button>`,
+                    `<button class="new" data-engine="${id}" aria-pressed="${name === madeBy}" aria-label="New puzzle, made in ${name}">${name}</button>`,
                 )
-                .join("")}</div></div>`
+                .join("")}</div><div class="hint" aria-hidden="true">new puzzle</div></div>` +
+              (list.length === 81 && !solved
+                ? `<button class="check">Check ?</button>`
+                : "") +
+              `<label class="build">${BUILD ? `id-${BUILD}` : ""}</label>`
+
+            if (held) {
+              this.tools
+                .querySelector(`[data-engine=${held}]`)
+                .focus({ preventScroll: true })
+            }
 
             const alert = (message, lead = ALIEN, salute = "") =>
               `<div class="alert">${lead}${salute ? `<label class="salute">${salute}:</label>` : ""}<label class="msg">${message}</label></div>`
@@ -387,10 +393,7 @@ button{white-space:nowrap;border-radius:.375rem;border:1px solid #4e5964;font-we
                 : "") +
               (loading ? alert("Loading...", SPINNER) : "") +
               (error ? alert(esc(error), ALIEN, "ERROR") : "") +
-              (solved ? alert("You solved the puzzle!!") : "") +
-              (madeBy && !solved
-                ? `<div class="alert made">Made in ${madeBy}.${madeBy !== ENGINES[this.engine] ? ` Next: ${ENGINES[this.engine]}.` : ""}</div>`
-                : "")
+              (solved ? alert("You solved the puzzle!!") : "")
           }
         }
 
