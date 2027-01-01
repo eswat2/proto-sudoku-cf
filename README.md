@@ -1,6 +1,6 @@
 # proto-sudoku-cf
 
-a sudoku game on Cloudflare Workers, with its own puzzle generator and solver: written in Rust, then again in [Blood][blood], both compiled to WebAssembly behind a small JavaScript router. one button with two halves makes a new puzzle, and shows which language made the one on the board...
+a sudoku game on Cloudflare Workers, with its own puzzle generator and solver: written in [Rust][rust], then again in [Blood][blood], both compiled to WebAssembly behind a small JavaScript router. one button with two halves makes a new puzzle, and shows which language made the one on the board...
 
 - [sudoku.eswat2.app][app] -- _the page, a single-file vanilla web component (no build, no dependencies)_
 - [sudoku.eswat2.app/api-sample][app-sample] -- _a sample api response (the api itself answers only the page)_
@@ -198,6 +198,7 @@ the crate and stays under AGPL-3.0-or-later.
 [wasm-bindgen]: https://crates.io/crates/wasm-bindgen
 [sudoku]: https://crates.io/crates/sudoku
 [blood]: https://blood-lang.org
+[rust]: https://rust-lang.org
 [about]: https://sudoku.eswat2.app/about
 [rust-sudoku-api]: https://github.com/eswat2/rust-sudoku-api
 [criterion]: https://crates.io/crates/criterion
