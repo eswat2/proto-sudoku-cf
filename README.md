@@ -197,7 +197,7 @@ the crate and stays under AGPL-3.0-or-later.
 [wasm-pack]: https://crates.io/crates/wasm-pack
 [wasm-bindgen]: https://crates.io/crates/wasm-bindgen
 [sudoku]: https://crates.io/crates/sudoku
-[blood]: https://github.com/anomalyco/blood
+[blood]: https://blood-lang.org
 [about]: https://sudoku.eswat2.app/about
 [rust-sudoku-api]: https://github.com/eswat2/rust-sudoku-api
 [criterion]: https://crates.io/crates/criterion
