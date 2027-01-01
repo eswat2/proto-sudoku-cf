@@ -201,7 +201,8 @@ The build needs the wasm target (`rustup target add wasm32-unknown-unknown`).
   `&engine=blood`**, and copying a Blood puzzle's seed adds it. Both languages
   give the same board, so a link to the puzzle already on the board only
   switches language if nothing has been entered. If another game has entries in
-  it, the page asks before replacing it. The query goes once the link has been handled,
+  it, the page asks in a `<dialog>` before replacing it, and Escape keeps the
+  game. The query goes once the link has been handled,
   so a reload keeps your game. Older saves have no seed and show none.
 - Blood's filled half is a deep red (`#a4161a`), not the bright `#ff4136`, which
   already means delete and is too light behind white text.

@@ -12,7 +12,7 @@
     />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <!-- A hash of the script below; scripts/build-id.sh writes it. -->
-    <meta name="build" content="182555b2" />
+    <meta name="build" content="9471ba42" />
     <title>proto-sudoku</title>
     <style>
       /* A muted page with the game on a white card. The component has no
@@ -170,9 +170,14 @@ button{white-space:nowrap;border-radius:.375rem;border:1px solid #4e5964;font-we
 .check{background:#ffdc00}
 .seed{margin:0 0 0 auto;padding:0 0 .5rem;border:0;background:none;font-size:.75rem;font-weight:400;line-height:1rem;color:#4e5964;text-decoration:underline;text-decoration-color:#c5ccd3;text-underline-offset:3px;cursor:pointer}
 .seed:hover{color:#001f3f;text-decoration-color:currentColor}
-.offer{margin-top:.5rem;display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;font-size:.875rem}
-.offer p{margin:0;width:100%}
-.offer button{margin:0}
+.offer{box-sizing:border-box;width:20rem;max-width:calc(100vw - 2rem);padding:1.25rem;border:0;border-radius:.875rem;background:#fff;color:#001f3f;font-size:.875rem;line-height:1.25rem;box-shadow:0 8px 32px #14171f40}
+.offer::backdrop{background:#14171f73}
+.offer h2{margin:0;font-size:1.125rem;line-height:1.5rem}
+.offer p{margin:.5rem 0 1.25rem}
+.offer div{display:flex;justify-content:flex-end;gap:.5rem}
+.offer button{margin:0;padding:.5rem .75rem;background:#fff}
+.offer .keep{background:#001f3f;border-color:#001f3f;color:#fff}
+.offer button:focus-visible{outline:2px solid #001f3f;outline-offset:2px}
 .del{background:#ff4136;color:#fff}
 .m{background:#4e5964;color:#fff}
 .alerts{display:flex;flex-direction:column;min-height:32px}
@@ -187,12 +192,19 @@ button{white-space:nowrap;border-radius:.375rem;border:1px solid #4e5964;font-we
           connectedCallback() {
             if (this.shadowRoot) return
             const root = this.attachShadow({ mode: "open" })
-            root.innerHTML = `<style>${CSS}</style><div id="app"><nav class="links" aria-label="About this app"><a href="/about">About</a><span aria-hidden="true">·</span><a href="/architecture">Architecture</a><span aria-hidden="true">·</span><a href="https://eswat2.app">eswat2.app</a></nav><a class="me" href="https://eswat2.dev" aria-label="eswat2" target="blank" title="eswat2">${FINGERPRINT}</a><h1>Sudoku</h1><div class="board"></div><div class="keys"></div><hr><div class="tools"></div><div class="alerts"></div></div>`
+            root.innerHTML = `<style>${CSS}</style><div id="app"><nav class="links" aria-label="About this app"><a href="/about">About</a><span aria-hidden="true">·</span><a href="/architecture">Architecture</a><span aria-hidden="true">·</span><a href="https://eswat2.app">eswat2.app</a></nav><a class="me" href="https://eswat2.dev" aria-label="eswat2" target="blank" title="eswat2">${FINGERPRINT}</a><h1>Sudoku</h1><div class="board"></div><div class="keys"></div><hr><div class="tools"></div><div class="alerts"></div><dialog class="offer" aria-labelledby="ask" aria-describedby="why"><h2 id="ask">Replace your game?</h2><p id="why"></p><div><button class="open">Open it</button><button class="keep" autofocus>Keep my game</button></div></dialog></div>`
             this.board = root.querySelector(".board")
             this.keyRow = root.querySelector(".keys")
             this.tools = root.querySelector(".tools")
             this.alerts = root.querySelector(".alerts")
+            this.dialog = root.querySelector(".offer")
             root.addEventListener("click", (e) => this.onClick(e))
+            // Keep my game and Escape both end here; Open it has taken the offer.
+            this.dialog.addEventListener("close", () => {
+              if (!this.offer) return
+              this.offer = undefined
+              clearLink()
+            })
 
             // Like Stencil, restore the last game but never fetch on load:
             // a first visit shows a blank grid until Rust or Blood is pressed.
@@ -226,9 +238,16 @@ button{white-space:nowrap;border-radius:.375rem;border:1px solid #4e5964;font-we
               if (!this.list.length) this.error = "That puzzle link isn't valid."
               else this.note = "That puzzle link isn't valid."
             } else if (same) clearLink()
-            else if (this.inProgress()) this.offer = { seed, engine }
+            else if (this.inProgress()) this.ask(seed, engine)
             else return this.refresh(engine, seed)
             this.render()
+          }
+
+          ask(seed, engine) {
+            this.offer = { seed, engine }
+            this.dialog.querySelector("p").textContent =
+              `This link opens puzzle #${seed}. The game you have in progress will be lost.`
+            this.dialog.showModal()
           }
 
           entries() {
@@ -391,12 +410,13 @@ button{white-space:nowrap;border-radius:.375rem;border:1px solid #4e5964;font-we
             } else if (el.dataset.key) this.input(el.dataset.key)
             else if (el.classList.contains("check")) this.check()
             else if (el.classList.contains("seed")) return this.copyLink(el)
-            else if (el.classList.contains("open")) return this.refresh(this.offer.engine, this.offer.seed)
-            else if (el.classList.contains("keep")) {
+            else if (el.classList.contains("keep")) return this.dialog.close()
+            else if (el.classList.contains("open")) {
+              const { engine, seed } = this.offer
               this.offer = undefined
-              clearLink()
-            }
-            else return this.refresh(el.dataset.engine)
+              this.dialog.close()
+              return this.refresh(engine, seed)
+            } else return this.refresh(el.dataset.engine)
             this.render()
           }
 
@@ -472,10 +492,7 @@ button{white-space:nowrap;border-radius:.375rem;border:1px solid #4e5964;font-we
               (loading ? alert("Loading...", SPINNER) : "") +
               (error ? alert(esc(error), ALIEN, "ERROR") : "") +
               (solved ? alert("You solved the puzzle!!") : "") +
-              (this.note ? alert(esc(this.note)) : "") +
-              (this.offer
-                ? `<div class="offer"><p>This link opens puzzle #${this.offer.seed} and replaces your current game.</p><button class="open">Open it</button><button class="keep">Keep my game</button></div>`
-                : "")
+              (this.note ? alert(esc(this.note)) : "")
           }
         }
 
