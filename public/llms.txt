@@ -11,6 +11,8 @@ file instead of scraping it.
 ## Pages
 
 - [Play](https://sudoku.eswat2.app/): the game
+- [Play v1](https://sudoku.eswat2.app/v1): the game before it had its own
+  generator, kept for comparison. No seeds, levels or choice of language
 - [About](https://sudoku.eswat2.app/about): how to play, with screenshots
 - [Architecture](https://sudoku.eswat2.app/architecture): how it's built, layer by layer
 - [Sample response](https://sudoku.eswat2.app/api-sample): a saved API response,

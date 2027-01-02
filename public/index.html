@@ -11,12 +11,9 @@
       content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=5.0"
     />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <!-- A hash of the script below; scripts/build-id.sh writes it. -->
-    <meta name="build" content="a799cde6" />
+    <meta name="build" content="1b53315f" />
     <title>proto-sudoku</title>
     <style>
-      /* A muted page with the game on a white card. The component has no
-         background of its own, so its cells take the card's white. */
       html, body { margin: 0; background: #e4e7ec; }
       body { padding: 24px 16px; }
       proto-sudoku {
@@ -28,8 +25,6 @@
         padding: 12px 14px 16px;
         box-shadow: 0 1px 2px rgba(20, 23, 31, 0.06), 0 8px 24px rgba(20, 23, 31, 0.08);
       }
-      /* Phones: the card plus its padding is wider than the screen, so drop
-         the card and let the game sit on plain white, edge to edge. */
       @media (max-width: 439px) {
         html, body { background: #fff; }
         body { padding: 8px 0; }
@@ -42,13 +37,9 @@
       <proto-sudoku></proto-sudoku>
     </main>
     <script>
-      // <proto-sudoku>: the game as one vanilla custom element. No build, no
-      // dependencies. It reproduces the look and behaviour of the Stencil
-      // component proto-sudoku-wc: entries are only checked when you press
-      // Check. Adapted from Richard Hess's own MIT-licensed code.
+      // Adapted from Richard Hess's own MIT-licensed code. Notes: CLAUDE.md in the repo.
       ;(() => {
-        // Saved state uses the Stencil keys and formats, so a game in
-        // progress on this origin carries over.
+        // Stencil's keys, so older saves carry over.
         const PREFIX = "proto-sudoku::"
         const bag = {
           get(key) {
@@ -66,7 +57,6 @@
           },
         }
 
-        // Each cell's row, column and box peers, worked out once.
         const PEERS = Array.from({ length: 81 }, (_, i) => {
           const r = Math.floor(i / 9)
           const c = i % 9
@@ -81,9 +71,6 @@
           return peers
         })
 
-        // What the Stencil build got from ky: a 10s timeout across all tries,
-        // and two retries (after 300ms, then 600ms) on a network error or a
-        // retryable status.
         const RETRY = [408, 413, 429, 500, 502, 503, 504]
         async function getWithRetry(url) {
           const signal = AbortSignal.timeout(10000)
@@ -101,13 +88,8 @@
           }
         }
 
-        // The generator was written twice, so New Puzzle is one button in two
-        // segments. Both give the same kind of puzzle. The filled
-        // segment is the one that made the puzzle on the board.
         const ENGINES = { rust: "Rust", blood: "Blood" }
 
-        // A puzzle's number, as in src/seed.js. A link to /?seed=... opens it,
-        // made in Rust unless the link adds &engine=blood.
         const SEED = /^[0-9a-hjkmnp-tv-z]{8}$/
         const query = new URL(location).searchParams
         const linked = query.get("seed")?.toLowerCase()
@@ -116,7 +98,6 @@
           if (location.search) history.replaceState(null, "", location.pathname)
         }
 
-        // The hardest step the puzzle needs, as rated by the engine.
         const LEVELS = {
           easy: ["Easy", "Singles are enough"],
           medium: ["Medium", "Needs pairs, triples or locked digits"],
@@ -124,38 +105,21 @@
           expert: ["Expert", "Needs more than an X-Wing, XY-Wing or Swordfish"],
         }
 
-        // The level as a small box of four cells, filled up to it.
-        const box = (level) =>
-          `<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">${Object.values(
-            LEVELS,
-          )
-            .map(
-              (_, i, all) =>
-                `<rect x="${(i % 2) * 6.5}" y="${i > 1 ? 6.5 : 0}" width="5.5" height="5.5" rx=".75" fill="${i <= all.indexOf(level) ? "#4e5964" : "#c5ccd3"}"/>`,
-            )
-            .join("")}</svg>`
-
         const icon = (body, attrs = "") =>
-          `<svg width="24" height="24" viewBox="0 0 24 24" role="img" aria-label="title"${attrs}>${body}<path d="M0 0h24v24H0z" fill="none"/></svg>`
-        const FINGERPRINT = icon(
-          `<title>eswat2</title><g fill="currentColor"><path d="M17.81,4.47C17.73,4.47 17.65,4.45 17.58,4.41C15.66,3.42 14,3 12,3C10.03,3 8.15,3.47 6.44,4.41C6.2,4.54 5.9,4.45 5.76,4.21C5.63,3.97 5.72,3.66 5.96,3.53C7.82,2.5 9.86,2 12,2C14.14,2 16,2.47 18.04,3.5C18.29,3.65 18.38,3.95 18.25,4.19C18.16,4.37 18,4.47 17.81,4.47M3.5,9.72C3.4,9.72 3.3,9.69 3.21,9.63C3,9.47 2.93,9.16 3.09,8.93C4.08,7.53 5.34,6.43 6.84,5.66C10,4.04 14,4.03 17.15,5.65C18.65,6.42 19.91,7.5 20.9,8.9C21.06,9.12 21,9.44 20.78,9.6C20.55,9.76 20.24,9.71 20.08,9.5C19.18,8.22 18.04,7.23 16.69,6.54C13.82,5.07 10.15,5.07 7.29,6.55C5.93,7.25 4.79,8.25 3.89,9.5C3.81,9.65 3.66,9.72 3.5,9.72M9.75,21.79C9.62,21.79 9.5,21.74 9.4,21.64C8.53,20.77 8.06,20.21 7.39,19C6.7,17.77 6.34,16.27 6.34,14.66C6.34,11.69 8.88,9.27 12,9.27C15.12,9.27 17.66,11.69 17.66,14.66A0.5,0.5 0 0,1 17.16,15.16A0.5,0.5 0 0,1 16.66,14.66C16.66,12.24 14.57,10.27 12,10.27C9.43,10.27 7.34,12.24 7.34,14.66C7.34,16.1 7.66,17.43 8.27,18.5C8.91,19.66 9.35,20.15 10.12,20.93C10.31,21.13 10.31,21.44 10.12,21.64C10,21.74 9.88,21.79 9.75,21.79M16.92,19.94C15.73,19.94 14.68,19.64 13.82,19.05C12.33,18.04 11.44,16.4 11.44,14.66A0.5,0.5 0 0,1 11.94,14.16A0.5,0.5 0 0,1 12.44,14.66C12.44,16.07 13.16,17.4 14.38,18.22C15.09,18.7 15.92,18.93 16.92,18.93C17.16,18.93 17.56,18.9 17.96,18.83C18.23,18.78 18.5,18.96 18.54,19.24C18.59,19.5 18.41,19.77 18.13,19.82C17.56,19.93 17.06,19.94 16.92,19.94M14.91,22C14.87,22 14.82,22 14.78,22C13.19,21.54 12.15,20.95 11.06,19.88C9.66,18.5 8.89,16.64 8.89,14.66C8.89,13.04 10.27,11.72 11.97,11.72C13.67,11.72 15.05,13.04 15.05,14.66C15.05,15.73 16,16.6 17.13,16.6C18.28,16.6 19.21,15.73 19.21,14.66C19.21,10.89 15.96,7.83 11.96,7.83C9.12,7.83 6.5,9.41 5.35,11.86C4.96,12.67 4.76,13.62 4.76,14.66C4.76,15.44 4.83,16.67 5.43,18.27C5.53,18.53 5.4,18.82 5.14,18.91C4.88,19 4.59,18.87 4.5,18.62C4,17.31 3.77,16 3.77,14.66C3.77,13.46 4,12.37 4.45,11.42C5.78,8.63 8.73,6.82 11.96,6.82C16.5,6.82 20.21,10.33 20.21,14.65C20.21,16.27 18.83,17.59 17.13,17.59C15.43,17.59 14.05,16.27 14.05,14.65C14.05,13.58 13.12,12.71 11.97,12.71C10.82,12.71 9.89,13.58 9.89,14.65C9.89,16.36 10.55,17.96 11.76,19.16C12.71,20.1 13.62,20.62 15.03,21C15.3,21.08 15.45,21.36 15.38,21.62C15.33,21.85 15.12,22 14.91,22Z"/></g>`,
-        )
+          `<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"${attrs}>${body}<path d="M0 0h24v24H0z" fill="none"/></svg>`
         const ALIEN = icon(
-          `<title>alien</title><g fill="currentColor"><path d="M10.31 10.93C11.33 12.57 11.18 14.5 9.96 15.28C8.74 16.04 6.92 15.33 5.89 13.69C4.87 12.05 5.03 10.1 6.25 9.34C7.47 8.58 9.29 9.29 10.31 10.93M12 17.75C14 17.75 14.5 17 14.5 17C14.5 17 14 19 12 19C10 19 9.5 17.03 9.5 17C9.5 17 10 17.75 12 17.75M17.75 9.34C18.97 10.1 19.13 12.05 18.11 13.69C17.08 15.33 15.26 16.04 14.04 15.28C12.82 14.5 12.67 12.57 13.69 10.93C14.71 9.29 16.53 8.58 17.75 9.34M12 20C14.5 20 20 14.86 20 11C20 7.14 16.41 4 12 4C7.59 4 4 7.14 4 11C4 14.86 9.5 20 12 20M12 2C17.5 2 22 6.04 22 11C22 15.08 16.32 22 12 22C7.68 22 2 15.08 2 11C2 6.04 6.5 2 12 2Z"/></g>`,
-          ' class="icon"',
+          `<g fill="currentColor"><path d="M10.3 10.9C11.3 12.6 11.2 14.5 10 15.3C8.7 16 6.9 15.3 5.9 13.7C4.9 12.1 5 10.1 6.2 9.3C7.5 8.6 9.3 9.3 10.3 10.9M12 17.8C14 17.8 14.5 17 14.5 17C14.5 17 14 19 12 19C10 19 9.5 17 9.5 17C9.5 17 10 17.8 12 17.8M17.8 9.3C19 10.1 19.1 12.1 18.1 13.7C17.1 15.3 15.3 16 14 15.3C12.8 14.5 12.7 12.6 13.7 10.9C14.7 9.3 16.5 8.6 17.8 9.3M12 20C14.5 20 20 14.9 20 11C20 7.1 16.4 4 12 4C7.6 4 4 7.1 4 11C4 14.9 9.5 20 12 20M12 2C17.5 2 22 6 22 11C22 15.1 16.3 22 12 22C7.7 22 2 15.1 2 11C2 6 6.5 2 12 2Z"/></g>`,
         )
         const SPINNER = icon(
-          `<title>loading...</title><g><circle opacity=".25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path opacity=".75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"/></g>`,
-          ' class="icon spin" fill="none"',
+          `<g><circle opacity=".25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path opacity=".75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"/></g>`,
+          ' class="spin" fill="none"',
         )
 
-        // Tailwind's values from the Stencil build, written out as plain CSS.
-        // There is deliberately no reset: like the Stencil build (preflight
-        // off), buttons, the rule and the title start from browser defaults.
+        // No reset on purpose: buttons, the rule and the title start from browser defaults.
         const CSS = `
 #app{position:relative;max-width:min-content;padding:.125rem;margin:1.5rem;display:flex;flex-direction:column;color:#001f3f;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue','Noto Sans',Arial,sans-serif,'Apple Color Emoji','Segoe UI Emoji','Segoe UI Symbol','Noto Color Emoji'}
 .me{position:absolute;top:0;right:0;color:#aaa}
-.links{position:absolute;top:.1875rem;left:0;display:flex;gap:.375rem;font-size:.75rem;line-height:1rem;color:#4e5964}
+.links{position:absolute;top:.1875rem;left:0;display:flex;gap:.375rem}
 .links a{color:inherit;text-underline-offset:3px;text-decoration-color:#c5ccd3;padding-bottom:.5rem}
 @media (hover:hover){.me:hover,.links a:hover{color:#001f3f}.links a:hover{text-decoration-color:currentColor}}
 h1{margin:2.75rem 0;text-align:center;text-transform:uppercase;color:#ff4136;font-size:3.75rem;line-height:1;font-weight:100}
@@ -174,7 +138,7 @@ hr{margin-left:0;margin-right:0}
 .tools{display:flex;align-items:flex-start}
 .make{margin-right:.5rem}
 .seg{display:flex}
-.hint{margin-top:.25rem;text-align:center;font-size:.75rem;line-height:1rem;color:#4e5964}
+.hint{margin-top:.25rem;text-align:center}
 button{white-space:nowrap;border-radius:.375rem;border:1px solid #4e5964;font-weight:700;margin-right:.25rem;padding:.25rem .5rem;background:oklch(98.5% .002 247.839);color:#001f3f}
 .new,.check{margin-right:.5rem;padding:.5rem .75rem}
 .new{background:#fff;color:#001f3f;margin:0;border-color:#001f3f}
@@ -185,25 +149,29 @@ button{white-space:nowrap;border-radius:.375rem;border:1px solid #4e5964;font-we
 .new[aria-pressed=true]:hover{background:#17395c}
 .new[data-engine=blood][aria-pressed=true]{background:#a4161a;border-color:#a4161a}
 .new[data-engine=blood][aria-pressed=true]:hover{background:#8a1216}
-.new:focus-visible{position:relative;outline:2px solid #001f3f;outline-offset:2px}
 .check{background:#ffdc00}
 .about{align-self:stretch;margin-left:auto;display:flex;flex-direction:column;align-items:flex-end}
-.level{display:flex;align-items:center;gap:.3125rem;margin-top:auto;font-size:.75rem;line-height:1rem;color:#4e5964}
-.seed{margin:0;padding:0 0 .5rem;border:0;background:none;font-size:.75rem;font-weight:400;line-height:1rem;color:#4e5964;text-decoration:underline;text-decoration-color:#c5ccd3;text-underline-offset:3px;cursor:pointer}
+.level{display:flex;align-items:center;gap:.3125rem;margin-top:auto}
+.box{display:grid;grid:5.5px 5.5px/5.5px 5.5px;gap:1px}
+.box i{background:#c5ccd3;border-radius:.75px}
+.box .on{background:#4e5964}
+.seed{margin:0;padding:0 0 .5rem;border:0;background:none;font-weight:400;text-decoration:underline;text-decoration-color:#c5ccd3;text-underline-offset:3px;cursor:pointer}
+.links,.hint,.level,.seed{font-size:.75rem;line-height:1rem;color:#4e5964}
 .seed:hover{color:#001f3f;text-decoration-color:currentColor}
 .offer{box-sizing:border-box;width:20rem;max-width:calc(100vw - 2rem);padding:1.25rem;border:0;border-radius:.875rem;background:#fff;color:#001f3f;font-size:.875rem;line-height:1.25rem;box-shadow:0 8px 32px #14171f40}
 .offer::backdrop{background:#14171f73}
 .offer h2{margin:0;font-size:1.125rem;line-height:1.5rem}
 .offer p{margin:.5rem 0 1.25rem}
-.offer div{display:flex;justify-content:flex-end;gap:.5rem}
+.offer form{display:flex;justify-content:flex-end;gap:.5rem}
 .offer button{margin:0;padding:.5rem .75rem;background:#fff}
 .offer .keep{background:#001f3f;border-color:#001f3f;color:#fff}
-.offer button:focus-visible{outline:2px solid #001f3f;outline-offset:2px}
+.new:focus-visible{position:relative}
+.new:focus-visible,.offer button:focus-visible{outline:2px solid #001f3f;outline-offset:2px}
 .del{background:#ff4136;color:#fff}
 .m{background:#4e5964;color:#fff}
 .alerts{display:flex;flex-direction:column;min-height:32px}
 .alert{margin-top:.5rem;display:flex;height:24px;align-items:center}
-.icon{margin-right:.5rem}
+.alert svg{margin-right:.5rem}
 .spin{animation:spin 1s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .salute{margin-right:.25rem;font-weight:700}
@@ -213,23 +181,19 @@ button{white-space:nowrap;border-radius:.375rem;border:1px solid #4e5964;font-we
           connectedCallback() {
             if (this.shadowRoot) return
             const root = this.attachShadow({ mode: "open" })
-            root.innerHTML = `<style>${CSS}</style><div id="app"><nav class="links" aria-label="About this app"><a href="/about">About</a><span aria-hidden="true">·</span><a href="/architecture">Architecture</a><span aria-hidden="true">·</span><a href="https://eswat2.app">eswat2.app</a></nav><a class="me" href="https://eswat2.dev" aria-label="eswat2" target="blank" title="eswat2">${FINGERPRINT}</a><h1>Sudoku</h1><div class="board"></div><div class="keys"></div><hr><div class="tools"></div><div class="alerts"></div><dialog class="offer" aria-labelledby="ask" aria-describedby="why"><h2 id="ask">Replace your game?</h2><p id="why"></p><div><button class="open">Open it</button><button class="keep" autofocus>Keep my game</button></div></dialog></div>`
+            root.innerHTML = `<style>${CSS}</style><div id="app"><nav class="links" aria-label="About this app"><a href="/about">About</a><span aria-hidden="true">·</span><a href="/architecture">Architecture</a><span aria-hidden="true">·</span><a href="https://eswat2.app">eswat2.app</a></nav><a class="me" href="https://eswat2.dev" aria-label="eswat2" target="blank" title="eswat2">${ALIEN}</a><h1>Sudoku</h1><div class="board"></div><div class="keys"></div><hr><div class="tools"></div><div class="alerts"></div><dialog class="offer" aria-labelledby="ask" aria-describedby="why"><h2 id="ask">Replace your game?</h2><p id="why"></p><form method="dialog"><button value="open">Open it</button><button class="keep" autofocus>Keep my game</button></form></dialog></div>`
             this.board = root.querySelector(".board")
             this.keyRow = root.querySelector(".keys")
             this.tools = root.querySelector(".tools")
             this.alerts = root.querySelector(".alerts")
             this.dialog = root.querySelector(".offer")
             root.addEventListener("click", (e) => this.onClick(e))
-            // Keep my game and Escape both end here; Open it has taken the offer.
+            // Keep my game and Escape leave returnValue empty.
             this.dialog.addEventListener("close", () => {
-              if (!this.offer) return
-              this.offer = undefined
-              clearLink()
+              if (this.dialog.returnValue) this.refresh(...this.offer)
+              else clearLink()
             })
 
-            // Like Stencil, restore the last game but never fetch on load:
-            // a first visit shows a blank grid until Rust or Blood is pressed.
-            // A link to a puzzle is the exception.
             this.reset()
             const data = bag.get("data")
             if (data) {
@@ -238,16 +202,14 @@ button{white-space:nowrap;border-radius:.375rem;border:1px solid #4e5964;font-we
                 const pick = bag.get("pick")
                 if (Number.isInteger(pick)) this.select(pick)
               } catch {
-                this.reset() // unreadable save: start from the empty board
+                this.reset()
               }
             }
             this.render()
             if (linked !== undefined) this.open(linked, linkedEngine)
           }
 
-          // Opens the puzzle in the link, but asks first if that would replace
-          // a game with entries in it. The same puzzle in the other language is
-          // the same board, so it's only fetched if nothing has been entered.
+          // Both languages make the same board, so switching only matters before an entry.
           open(seed, engine) {
             const named = Object.hasOwn(ENGINES, engine ?? "")
             const same =
@@ -256,8 +218,7 @@ button{white-space:nowrap;border-radius:.375rem;border:1px solid #4e5964;font-we
             if (!named) engine = "rust"
             if (!SEED.test(seed)) {
               clearLink()
-              if (!this.list.length) this.error = "That puzzle link isn't valid."
-              else this.note = "That puzzle link isn't valid."
+              this[this.list.length ? "note" : "error"] = "That puzzle link isn't valid."
             } else if (same) clearLink()
             else if (this.inProgress()) this.ask(seed, engine)
             else return this.refresh(engine, seed)
@@ -265,7 +226,7 @@ button{white-space:nowrap;border-radius:.375rem;border:1px solid #4e5964;font-we
           }
 
           ask(seed, engine) {
-            this.offer = { seed, engine }
+            this.offer = [engine, seed]
             this.dialog.querySelector("p").textContent =
               `This link opens puzzle #${seed}. The game you have in progress will be lost.`
             this.dialog.showModal()
@@ -300,23 +261,17 @@ button{white-space:nowrap;border-radius:.375rem;border:1px solid #4e5964;font-we
             this.list = []
             this.keys = []
             this.locs = []
-            this.pick = undefined
-            this.madeBy = undefined
-            this.seed = undefined
-            this.level = undefined
-            this.offer = undefined
-            this.note = undefined
+            this.pick = this.madeBy = this.seed = this.level = this.note = undefined
             this.loading = loading
             this.solved = false
             this.error = undefined
           }
 
-          // puzzle is 81 characters with "." for blanks; ref is the solution
-          // in base64. A cell is a clue where the two agree.
+          // ref is the solution in base64. Older saves have no seed, level or engine.
           load({ puzzle = "", ref = "", engine, seed, level }, inputs = "") {
-            this.seed = SEED.test(seed) ? seed : undefined // missing in older saves
-            this.level = LEVELS[level] // missing in saves from before ratings
-            this.madeBy = ENGINES[engine] // unknown in games saved before the choice
+            this.seed = SEED.test(seed) ? seed : undefined
+            this.level = LEVELS[level]
+            this.madeBy = ENGINES[engine]
             const solution = atob(ref)
             this.list = [...puzzle].map((key, i) => ({
               key,
@@ -329,8 +284,6 @@ button{white-space:nowrap;border-radius:.375rem;border:1px solid #4e5964;font-we
             })
           }
 
-          // Clicking the selected cell deselects it. The keypad lists the
-          // digits no peer holds, worked out once at selection, as in Stencil.
           select(i) {
             const cell = this.list[i]
             if (cell && i !== this.pick) {
@@ -348,8 +301,6 @@ button{white-space:nowrap;border-radius:.375rem;border:1px solid #4e5964;font-we
             bag.set("pick", this.pick ?? null)
           }
 
-          // Every entry is saved as it's made, so a reload keeps the board as
-          // you left it. (Stencil saved entries only on Check.)
           saveInputs() {
             bag.set("inputs", this.list.map((c) => c.key).join(""))
           }
@@ -359,8 +310,7 @@ button{white-space:nowrap;border-radius:.375rem;border:1px solid #4e5964;font-we
             this.saveInputs()
           }
 
-          // Erases every wrong entry without a word; the puzzle counts as
-          // solved only when Check finds all 81 cells right.
+          // Erases wrong entries without saying so.
           check() {
             let errors = 0
             let found = 0
@@ -377,15 +327,13 @@ button{white-space:nowrap;border-radius:.375rem;border:1px solid #4e5964;font-we
             if (!errors && clues + found === 81) this.solved = true
           }
 
-          // The old board stays up, ignoring input, until the new one arrives.
-          // Only a slow load (300ms) blanks it and says so. The latest click wins.
+          // The old board stays up until 300ms have passed. The latest press wins.
           async refresh(engine, seed) {
-            const turn = (this.turn = (this.turn ?? 0) + 1)
+            const turn = (this.turn = {})
             clearTimeout(this.slow)
             this.busy = true
-            this.offer = undefined
             this.note = undefined
-            this.madeBy = ENGINES[engine] // fill it at once; the reply confirms it
+            this.madeBy = ENGINES[engine]
             this.render()
             this.slow = setTimeout(() => {
               this.reset(true)
@@ -426,27 +374,20 @@ button{white-space:nowrap;border-radius:.375rem;border:1px solid #4e5964;font-we
 
           onClick(e) {
             const el = e.target.closest(".cell, button")
-            if (!el || (this.busy && !el.dataset.engine)) return
+            if (!el || el.form || (this.busy && !el.dataset.engine)) return
             if (el.classList.contains("cell")) {
               if (this.solved) return
               this.select([...this.board.children].indexOf(el))
             } else if (el.dataset.key) this.input(el.dataset.key)
             else if (el.classList.contains("check")) this.check()
             else if (el.classList.contains("seed")) return this.copyLink(el)
-            else if (el.classList.contains("keep")) return this.dialog.close()
-            else if (el.classList.contains("open")) {
-              const { engine, seed } = this.offer
-              this.offer = undefined
-              this.dialog.close()
-              return this.refresh(engine, seed)
-            } else return this.refresh(el.dataset.engine)
+            else return this.refresh(el.dataset.engine)
             this.render()
           }
 
           render() {
             const { list, pick, locs, keys, solved, loading, error, madeBy } = this
 
-            // With no puzzle (first visit, loading, error), draw a blank grid.
             const cells = list.length
               ? list
               : Array.from({ length: 81 }, () => ({ key: ".", clue: false }))
@@ -480,7 +421,7 @@ button{white-space:nowrap;border-radius:.375rem;border:1px solid #4e5964;font-we
                 )
                 .join("")
 
-            // Drawing replaces the buttons, so keep keyboard focus on the same one.
+            // Drawing replaces the buttons, so put keyboard focus back.
             const held = this.shadowRoot.activeElement?.dataset.engine
             this.tools.innerHTML =
               `<div class="make"><div class="seg" role="group" aria-label="New puzzle">${Object.entries(
@@ -497,7 +438,7 @@ button{white-space:nowrap;border-radius:.375rem;border:1px solid #4e5964;font-we
               (this.seed
                 ? `<div class="about"><button class="seed" title="Puzzle seed: click to copy a link to this puzzle">#${this.seed}</button>${
                     this.level
-                      ? `<span class="level" title="${this.level[1]}">${box(this.level)}${this.level[0]}</span>`
+                      ? `<span class="level" title="${this.level[1]}"><span class="box" aria-hidden="true">${Object.values(LEVELS).map((_, i, all) => `<i${i > all.indexOf(this.level) ? "" : ' class="on"'}></i>`).join("")}</span>${this.level[0]}</span>`
                       : ""
                   }</div>`
                 : "")

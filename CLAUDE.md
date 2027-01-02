@@ -59,6 +59,11 @@ links in anything committed here: code, docs, commit messages.
 - `public/`: everything the site serves. `index.html` is the game, `about.html` is
   styled like the poker and retro apps' about pages, `architecture.html`
   explains how it's built, and `llms.txt` describes the site and API for LLMs.
+- `public/v1.html` (`/v1`): the page as of `c45bf6a`, before our own generator,
+  kept so it can be compared with the other sudokus. **It's frozen**: don't add
+  features or restyle it. It differs only in its storage prefix
+  (`proto-sudoku-v1::`, so it can't overwrite the main game's save), title and
+  canonical link. It reads only `puzzle` and `ref` from `/api/puzzle`, so keep both.
 - `docs/cloudflare-port.html`: the runbook from the port, kept as a record.
   A copy is published as a private claude.ai artifact; keep the two in step.
 - `benches/puzzle.rs`: Criterion benchmarks for solve and a full puzzle
@@ -156,8 +161,8 @@ The build needs the wasm target (`rustup target add wasm32-unknown-unknown`).
 
 - `public/index.html` is the whole game: one `<proto-sudoku>` custom element
   with Shadow DOM, plain CSS and an inline script. No build step, no
-  dependencies, no CDN. Edit it directly. The file is about 8 KB compressed;
-  a cold load of the live page is about 10 KB with headers and favicon.
+  dependencies, no CDN. Edit it directly. The file is about 7 KB compressed;
+  a cold load of the live page is about 9 KB with headers and favicon.
 - It reproduces the Stencil component `proto-sudoku-wc` (MIT) that the page
   used to load from jsDelivr. **Keep it looking and behaving like that component**:
   - The look is Stencil's Tailwind classes written out as plain CSS. There's
@@ -186,13 +191,13 @@ The build needs the wasm target (`rustup target add wasm32-unknown-unknown`).
 - **One deliberate difference:** every entry is saved as it's made, so a
   reload keeps unchecked entries. Stencil saved `::inputs` only on Check.
 - **A second deliberate difference:** About, Architecture and eswat2.app links sit in
-  the top-left corner, on the fingerprint's row (`.links`, `#4e5964`). The row
+  the top-left corner, on the corner icon's row (`.links`, `#4e5964`). The row
   sits 3px below the icon's top (`top:.1875rem`), so the capitals and
-  underline centre on the fingerprint's ink (about 2-22px down its 24px box);
+  underline centre on the icon's ink (about 2-22px down its 24px box);
   centred line boxes looked dropped and top alignment looked high. Padding
   below keeps each link 24px tall. The underline is a light `#c5ccd3`, so it
   marks links on touch screens without weighing on the header; on hover the
-  text and underline turn navy `#001f3f`, as the fingerprint does. They use space the title's top margin already
+  text and underline turn navy `#001f3f`, as the icon does. They use space the title's top margin already
   reserves, so they add no height: the page is 635px tall and still fits a phone without
   scrolling. Don't move them to a footer below the board: that pushes the
   game into scrolling.
@@ -215,6 +220,17 @@ The build needs the wasm target (`rustup target add wasm32-unknown-unknown`).
   yellow already mean other things. It's only a
   label: there's no way to ask for a level. Saves from before ratings have no
   level and show none.
+- **A seventh deliberate difference:** the link to eswat2.dev in the top-right corner
+  is the alien, where Stencil and v1 have the fingerprint. It's the icon the
+  messages already use, so it costs almost nothing, where the fingerprint cost
+  1 KB. It also shows at a glance that this isn't v1.
+- **Comments in `index.html` ship to players**, and they were 1.5 KB of 9.4. Keep only
+  the licence credit and short notes on what would surprise a reader; explain
+  the rest here. Check the size with `gzip -9c public/index.html | wc -c`.
+- The replace-game dialog is a `<form method="dialog">`: "Open it" sets
+  `returnValue`, while "Keep my game" and Escape leave it empty. `onClick`
+  ignores its buttons (`el.form`).
+- Icons are `aria-hidden`; the link's label or the message beside them says it.
 - Blood's filled half is a deep red (`#a4161a`), not the bright `#ff4136`, which
   already means delete and is too light behind white text.
 - **After changing the inline script, run `bash scripts/build-id.sh --stamp`.**

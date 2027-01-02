@@ -36,3 +36,4 @@ footer p{margin:.5rem 0 0}
 .compare th, .compare td { padding: 9px 14px 9px 0; border-bottom: 1px solid var(--rule-soft); text-align: left; white-space: nowrap; }
 .compare th { font-family: var(--mono); font-size: 11px; font-weight: 500; color: var(--faint); }
 .compare td + td { font-family: var(--mono); font-size: 13px; }
+.compare.words th, .compare.words td { white-space: normal; vertical-align: top; }

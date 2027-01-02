@@ -88,7 +88,7 @@
         <dt>store</dt><dd>State in memory. Holds the 81 cells, the picked cell and its peers (row, column, box), and the legal digits for it. Decodes <code>ref</code> once, so Check compares every entry locally, with no second request.</dd>
         <dt>localStorage</dt><dd>Survives a reload. The puzzle, the picked cell, and every entry, saved as you make it, so a reload keeps the board as you left it.</dd>
       </dl>
-      <p class="why">The whole game is inline in <code>index.html</code>, with no framework, no dependencies and no build step: <b>about 8 KB compressed</b>. A cold load of the live page is about 10 KB, favicon and headers included. It replaced the Stencil component <code>proto-sudoku-wc</code>, which took about 48 KB in seven requests, mostly from jsDelivr, and it keeps that component's look, behaviour and saved-game keys. A short hash of the page's code is in its <code>&lt;meta name="build"&gt;</code> and on the <a href="/about">About</a> page, to tell which version is running.</p>
+      <p class="why">The whole game is inline in <code>index.html</code>, with no framework, no dependencies and no build step: <b>about 7 KB compressed</b>. A cold load of the live page is about 9 KB, favicon and headers included. It replaced the Stencil component <code>proto-sudoku-wc</code>, which took about 48 KB in seven requests, mostly from jsDelivr, and it keeps that component's look, behaviour and saved-game keys. A short hash of the page's code is in its <code>&lt;meta name="build"&gt;</code> and on the <a href="/about">About</a> page, to tell which version is running.</p>
     </article>
 
     <article class="card layer">
@@ -110,7 +110,7 @@
       <dl>
         <dt>Game</dt><dd class="routes"><code>GET /api/puzzle · from the page</code><code>?engine=rust or blood</code></dd>
         <dt>404</dt><dd class="routes"><code>/api/puzzle elsewhere → 404 page</code><code>/* → 404 page</code><code>POST etc. → 405</code></dd>
-        <dt>Pages</dt><dd class="routes"><a href="/"><code>/</code></a><a href="/about"><code>/about</code></a><code>/architecture</code><a href="/api-sample"><code>/api-sample</code></a></dd>
+        <dt>Pages</dt><dd class="routes"><a href="/"><code>/</code></a><a href="/v1"><code>/v1</code></a><a href="/about"><code>/about</code></a><code>/architecture</code><a href="/api-sample"><code>/api-sample</code></a></dd>
         <dt>Discovery</dt><dd class="routes"><a href="/llms.txt"><code>/llms.txt</code></a></dd>
       </dl>
       <p class="why">One route does the work, and everything else is a real 404. Discovery is for LLMs and agents, not the app itself. The API is <b>for the game page only</b>. Its <code>fetch()</code> sends <code>Sec-Fetch-Site: same-origin</code>; a browser tab, another site or <code>curl</code> doesn't, and gets the same 404 page as any missing path (older browsers fall back to a same-host <code>Referer</code>). There are no CORS headers, so other sites can't read it either. Headers can be forged, so this keeps casual callers out rather than locking the door. To see the response shape, the <a href="/api-sample">sample response</a> page shows a saved copy. The router is JavaScript because most of the 404s go to scanners, and answering those in wasm on a freshly started Worker often passed the free plan's 10 ms of CPU. It also made the wasm much smaller: see <a href="#wasm-size">how the wasm shrank</a>.</p>
@@ -125,7 +125,7 @@
         <dt>Export</dt><dd><code>puzzle_line(seed)</code>, the one function JavaScript calls. It returns 163 characters: the puzzle's 81, the solution's 81, then a digit for the level. JavaScript supplies the seed.</dd>
         <dt>Seed</dt><dd>Every puzzle has one, 8 characters such as <code>k3f9x2ab</code>, which is about a trillion puzzles. The same seed always gives the same puzzle, in either language, so <a href="/?seed=k3f9x2ab"><code>/?seed=k3f9x2ab</code></a> is a link to one, with nothing stored to make it work. Rust makes it unless the link adds <a href="/?seed=k3f9x2ab&amp;engine=blood"><code>&amp;engine=blood</code></a>.</dd>
         <dt>Generate</dt><dd>Fill an empty board at random, then take clues away in pairs, half a turn apart, for as long as one solution remains. What's left is symmetric, and no pair can be spared.</dd>
-        <dt>Rate</dt><dd>Solve it again the way a person would, always with the easiest step there is. The hardest one needed sets the level: singles are easy, pairs and triples medium, an X-Wing, Swordfish, XY-Wing or quad hard, and anything beyond those expert. It adds about 0.02 ms.</dd>
+        <dt>Rate</dt><dd>Solve it again the way a person would, always with the easiest step there is. The hardest one needed sets the level: singles are easy, pairs and triples medium, an X-Wing, Swordfish, XY-Wing or quad hard, and anything beyond those expert. See <a href="#levels">how a puzzle gets its level</a>.</dd>
         <dt>Solve</dt><dd>Checking for that one solution, up to 41 times a puzzle, is most of the work. Each digit gets a 27-bit mask for every three rows, so one operation covers 27 cells. In three rows a digit's places must follow one of six patterns, so a small table shows at once which cells are still possible.</dd>
         <dt>Solve loop</dt><dd>Apply that table to each digit until it rules nothing more out. Settle any cell that is a digit's last place in a row, or that has one digit left, and go round again. When nothing changes, guess, in a cell with two digits left if there is one. Each guess works on a copy of the board, so a wrong one is simply dropped and that digit ruled out. The search stops at a second solution.</dd>
         <dt>Rust</dt><dd><a href="https://rust-lang.org">Rust</a> is the default. <code>wasm-pack build --release</code>, with <code>wasm-opt</code> from the <code>binaryen</code> npm package and LTO. The solver has no <code>unsafe</code> code.</dd>
@@ -141,6 +141,22 @@
         </tbody>
       </table></div>
       <p class="why">The game used the <code>sudoku</code> crate, which is excellent and still faster at pure solving. Ours <b>made a puzzle in a third less time</b> before rating was added, and the puzzles are as hard as before: 27.5 clues on average with either. Players can't feel the difference. The reasons to write it were to understand the problem, to try a new language against a known one, and to put the code under the MIT licence, because the crate's is AGPL. The response carries no timings: Workers freezes the clock while code runs, so a timer would always read 0.</p>
+    </article>
+
+    <article class="card layer" id="levels">
+      <div class="card-head">
+        <div class="who"><span class="order">L4 · Core</span><h2>How a puzzle gets its level</h2><span class="title"><code>src/rate.rs</code> and <code>blood/rate.blood</code></span></div>
+        <div class="chips"><span class="chip quiet">Our own scale</span></div>
+      </div>
+      <dl>
+        <dt>Method</dt><dd>Fill in singles until there are none left. Then try every medium step, and only if none of them rules a digit out, every hard one. After any step that helps, go back to singles. The hardest kind of step it needed is the level.</dd>
+        <dt>Easy</dt><dd>Singles are enough: a cell with one digit left, or a digit with one place left. 67% of puzzles.</dd>
+        <dt>Medium</dt><dd>Needs locked digits, pairs or triples. 10%.</dd>
+        <dt>Hard</dt><dd>Needs an X-Wing, a Swordfish, an XY-Wing or a quad. 4%.</dd>
+        <dt>Expert</dt><dd>Needs something the rating doesn't look for. 19%. It's a catch-all, so it runs from slightly past an XY-Wing to very hard.</dd>
+        <dt>Cost</dt><dd>About 0.02 ms of the 0.11 ms a puzzle takes, 8 KB of wasm in each version, and under 0.5 KB in the page. No extra request.</dd>
+      </dl>
+      <p class="why">Sudoku has no standard scale, so this one is ours. It names <b>the hardest kind of step, not how long a puzzle takes</b>: a single X-Wing makes a puzzle hard, however easy the rest is. The number of clues doesn't predict it, averaging about 27 at every level. Rating never changes the puzzle, and a seed always has the same level. The shares are from 10,000 puzzles.</p>
     </article>
 
     <article class="card layer">
@@ -167,6 +183,28 @@
       </dl>
     </article>
 
+    <article class="card" id="versions">
+      <div class="card-head">
+        <div class="who"><span class="order">History · v1 and v2</span><h2>More game, same size</h2><span class="title">The single-file page, before and after our own generator</span></div>
+      </div>
+      <div class="table-scroll"><table class="compare words">
+        <thead><tr><th></th><th>v1 · December 2026</th><th>v2 · January 2027</th></tr></thead>
+        <tbody>
+          <tr><td>Page, gzipped</td><td>7.0 KB</td><td>7.0 KB, was 9.4</td></tr>
+          <tr><td>Puzzles made by</td><td>the sudoku crate</td><td>our own, Rust and Blood</td></tr>
+          <tr><td>Wasm, on the server</td><td>75.6 KB</td><td>36.6 KB + 28.5 KB</td></tr>
+          <tr><td>Each puzzle, in wasm</td><td>0.13 ms</td><td>0.11 ms, with rating</td></tr>
+          <tr><td>Seed and share link</td><td>no</td><td>yes</td></tr>
+          <tr><td>Level</td><td>no</td><td>easy to expert</td></tr>
+          <tr><td>Corner icon</td><td>fingerprint</td><td>alien</td></tr>
+          <tr><td>Link over a game</td><td>no links</td><td>asks first</td></tr>
+          <tr><td>"Loading..."</td><td>at once</td><td>after 300 ms</td></tr>
+          <tr><td>Licence</td><td>AGPL</td><td>MIT</td></tr>
+        </tbody>
+      </table></div>
+      <p class="why">v2 first came out 2.4 KB bigger: seeds and links took 0.8 KB, the Rust and Blood button 0.6 KB, the level 0.5 KB, the dialog 0.3 KB and the later "Loading..." 0.1 KB. On January 2 it came back down to 7.0 KB with nothing removed from the game. <b>Almost all of that was comments and one icon</b>: a page with no build step ships its comments, and the fingerprint in the corner cost 1 KB by itself. v2 reuses the alien from its messages instead. The board, the keypad, Check and the saved-game keys are the same in both, so games carried over. The wasm figures for v1 are from its last build, on December 26. You can still <a href="/v1">play v1</a>, with puzzles from our Rust generator now, or read <a href="https://github.com/eswat2/proto-sudoku-cf/tree/c45bf6a">its source</a>. <b>v1 is the one to compare</b> with <a href="https://mcp.eswat2.app/ten-sudokus">the other ten sudokus</a>, because it's the same game as theirs. v2 does things none of them do.</p>
+    </article>
+
     <article class="card" id="wasm-size">
       <div class="card-head">
         <div class="who"><span class="order">History · December 2026 to January 2027</span><h2>How the wasm shrank</h2><span class="title">From 535 KB to 65 KB, with two generators in it</span></div>
@@ -183,7 +221,7 @@
   </main>
 
   <footer><a href="/">Play</a> · <a href="/about">About</a> · <a href="/llms.txt">llms.txt</a> · <a href="https://eswat2.app">eswat2.app</a> · <a href="https://eswat2.app/architecture">eswat2.app architecture</a> · <a href="https://xplor.eswat2.app/architecture">wc-xplor architecture</a>
-    <p>Reflects <code>src/</code>, <code>blood/</code>, <code>wrangler.jsonc</code>, <code>Cargo.toml</code> and <code>public/index.html</code> as of 2026-12-31.</p>
+    <p>Reflects <code>src/</code>, <code>blood/</code>, <code>wrangler.jsonc</code>, <code>Cargo.toml</code> and <code>public/index.html</code> as of 2027-01-02.</p>
   </footer>
 </div>
 <script src="/scripts/theme.js"></script>

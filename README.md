@@ -50,6 +50,7 @@ npx wrangler@4 triggers deploy
 | Route | Description |
 | :--- | :--- |
 | `/` | _`public/index.html`, served by Workers Static Assets_ |
+| `/v1` | _`public/v1.html`, the game before our own generator, kept to compare (see [v1 and v2](#v1-and-v2))_ |
 | `/about` | _`public/about.html`, styled like the poker and retro about pages. `node scripts/capture-about.mjs` regenerates its screenshots in `public/images/`_ |
 | `/architecture` | _`public/architecture.html`, styled like the poker and retro architecture pages_ |
 | `/llms.txt` | _`public/llms.txt`, notes for AI clients_ |
@@ -113,6 +114,53 @@ there's no standard scale for sudoku, so this one is ours. the rating takes the 
 
 the number of clues says little about it: the average is about 27 at every level. rating adds about 0.02 ms to a puzzle, and 0.2 ms to the first one after the Worker starts. it makes no extra requests, and the free plan's limit is 10 ms a request.
 
+how it works, in `src/rate.rs`:
+
+1. fill in singles until there are none left. if the board is full, stop: the level is the hardest one reached so far.
+2. try every medium step. if any of them rules a digit out, go back to 1.
+3. only if none did, try every hard step. if one helps, go back to 1.
+4. if nothing helps, stop: it's `expert`.
+
+what the level does and doesn't say:
+
+- it's the hardest _kind_ of step, not how many there are or how long the puzzle takes. one X-Wing makes a puzzle `hard`, however easy the rest is.
+- `expert` means the rating ran out of steps, so it covers everything from slightly past an XY-Wing to very hard.
+- it never changes the puzzle, and a seed always has the same level, in Rust and in Blood. teaching the rating a new step would move some `expert` puzzles down, so that's a decision, not a tidy-up.
+- it's only a label: you can't ask for a level.
+
+## v1 and v2:
+
+v1 is the single-file page before we wrote our own generator, from 2026-11-12 to late December, with the `sudoku` crate making the puzzles. its [last version][v1] is the one measured here. v2 is what has run since 2027-01-01.
+
+v1 is also the one to compare with [the other ten sudokus][ten]: it's the same game as theirs. v2 does things none of them do, so its size isn't a fair match.
+
+v1 is still playable at [`/v1`](https://sudoku.eswat2.app/v1). it's that last version with two changes: its own saved-game keys (`proto-sudoku-v1::`), so the two games don't overwrite each other, and a title and canonical link. its puzzles now come from our Rust generator, because the crate is gone.
+
+[v1]: https://github.com/eswat2/proto-sudoku-cf/tree/c45bf6a
+[ten]: https://mcp.eswat2.app/ten-sudokus
+
+| | v1 | v2 |
+| :--- | :--- | :--- |
+| page, gzipped | 7.0 KB | 7.0 KB (9.4 KB at first) |
+| puzzles made by | _the `sudoku` crate_ | _our own generator, in Rust and in Blood_ |
+| wasm, on the server | 75.6 KB | 36.6 KB Rust + 28.5 KB Blood |
+| each puzzle, in wasm | 0.13 ms | 0.11 ms, rating included |
+| new puzzle | _one button_ | _Rust or Blood, and the filled half made the board_ |
+| seed and share link | _no_ | `/?seed=k3f9x2ab` |
+| level | _no_ | _easy, medium, hard or expert_ |
+| corner icon | _fingerprint_ | _the alien_ |
+| a link over a game in progress | _no links_ | _asks first_ |
+| "Loading..." | _at once_ | _only after 300 ms_ |
+| license | AGPL-3.0-or-later | MIT |
+
+the wasm figures for v1 are from its last build, 2026-12-26. v2 first came out 2.4 KB bigger than v1, gzipped: seeds and links 0.8 KB, the Rust and Blood button 0.6 KB, the level 0.5 KB, the dialog 0.3 KB and the later "Loading..." 0.1 KB. the board, the keypad, Check and the saved-game keys are the same in both.
+
+on 2027-01-02 it came back down to v1's size with nothing removed from the game:
+
+- **comments**, over a kilobyte. a page with no build step ships its comments, so the ones that only explained the code moved to `CLAUDE.md`. v1 still has all of its own, about 1 KB.
+- **the corner icon**, about a kilobyte. the fingerprint traced the outline of every ridge. v2 reuses the alien it already shows beside messages, which also tells the two apart.
+- **code**, about 0.1 KB. gzip had already squeezed out most of the repetition, so tidying saved little.
+
 Blood is pre-alpha, so the site doesn't depend on it: if the Blood module can't load or fails, Rust makes the puzzle. the compiled module, `blood/puzzle.wasm`, is in git, so building the site doesn't need the Blood compiler. to rebuild it, with Blood 0.0.28:
 
 ```
@@ -160,7 +208,7 @@ times `solve`, `rate` and `puzzle_line` (the whole job) natively with [criterion
 
 ## developer notes:
 
-the game is `public/index.html`: one `<proto-sudoku>` custom element with Shadow DOM, plain CSS and an inline script; the file is about 8 KB compressed, and a cold load of the live page is about 10 KB with headers and favicon. there's nothing to build or bump: edit the file, then restart `npx wrangler@4 dev` (it keeps stale ETags for edited files, so a browser can keep the old page). the toolbar shows `id-<hash>`, a hash of the page's code; `bash scripts/build-id.sh [url]` prints the same id for the file or any server. it reproduces the look and behaviour of the [proto-sudoku-wc][proto-sudoku-wc] Stencil component the page used to load from jsDelivr (about 48 KB in seven requests), down to its saved-game keys, so games in progress carry over.
+the game is `public/index.html`: one `<proto-sudoku>` custom element with Shadow DOM, plain CSS and an inline script; the file is about 7 KB compressed, and a cold load of the live page is about 9 KB with headers and favicon. there's nothing to build or bump: edit the file, then restart `npx wrangler@4 dev` (it keeps stale ETags for edited files, so a browser can keep the old page). the toolbar shows `id-<hash>`, a hash of the page's code; `bash scripts/build-id.sh [url]` prints the same id for the file or any server. it reproduces the look and behaviour of the [proto-sudoku-wc][proto-sudoku-wc] Stencil component the page used to load from jsDelivr (about 48 KB in seven requests), down to its saved-game keys, so games in progress carry over.
 
 to check for updates (changes nothing):
 
