@@ -144,7 +144,7 @@ a _unit_ is a row, a column or a box. two cells _see_ each other if they share o
 | `hard` | X-Wing | _in two rows, a digit fits only the same two columns, so it can't be anywhere else in those columns. or columns and rows the other way round_ | `fish` |
 | `hard` | Swordfish | _an X-Wing with three rows and three columns_ | `fish` |
 | `hard` | XY-Wing | _a cell with digits x and y sees one with x and z and one with y and z. one of those two must be z, so no cell that sees both can be_ | `wings` |
-| `hard` | naked or hidden quad | _a pair or triple, with four_ | `subsets` |
+| `hard` | naked or hidden quad | _the same as a pair or triple, with four cells and four digits_ | `subsets` |
 
 the Blood functions have the same names, in `blood/rate.blood` and `blood/board.blood`. anything else makes a puzzle `expert`: longer chains, colouring, bigger fish, or a guess.
 

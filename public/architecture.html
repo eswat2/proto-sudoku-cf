@@ -167,8 +167,11 @@
       </table></div>
       <dl>
         <dt>Locked</dt><dd>Locked digits: a digit's places in one unit (a row, column or box) all lie in another too, so it can't be anywhere else in that one.</dd>
-        <dt>Groups</dt><dd>Pairs, triples and quads: two, three or four cells in a unit with only that many digits between them, or that many digits with only that many cells. Nothing else fits there, and those digits fit nowhere else in the unit. Quads count as hard.</dd>
-        <dt>X-Wing</dt><dd>In two rows, a digit fits only the same two columns, so it can't be anywhere else in those columns. It works the other way round too. A Swordfish is the same with three.</dd>
+        <dt>Pair</dt><dd>Two cells in a unit with only two digits between them, so those digits can't be anywhere else in the unit. Or two digits with only two cells between them, so nothing else can go in those cells.</dd>
+        <dt>Triple</dt><dd>The same with three cells and three digits.</dd>
+        <dt>Quad</dt><dd>The same with four cells and four digits. It's harder to spot, so it counts as hard.</dd>
+        <dt>X-Wing</dt><dd>In two rows, a digit fits only the same two columns, so it can't be anywhere else in those columns. It works the other way round too.</dd>
+        <dt>Swordfish</dt><dd>An X-Wing with three rows and three columns.</dd>
         <dt>XY-Wing</dt><dd>A cell with digits x and y shares a unit with one holding x and z, and with one holding y and z. One of those two must be z, so no cell that shares a unit with both can be.</dd>
         <dt>Cost</dt><dd>About 0.02 ms of the 0.11 ms a puzzle takes, 8 KB of wasm in each version, and under 0.5 KB in the page. No extra request.</dd>
       </dl>
