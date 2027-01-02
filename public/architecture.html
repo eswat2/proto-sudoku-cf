@@ -154,6 +154,22 @@
         <dt>Medium</dt><dd>Needs locked digits, pairs or triples. 10%.</dd>
         <dt>Hard</dt><dd>Needs an X-Wing, a Swordfish, an XY-Wing or a quad. 4%.</dd>
         <dt>Expert</dt><dd>Needs something the rating doesn't look for. 19%. It's a catch-all, so it runs from slightly past an XY-Wing to very hard.</dd>
+        <dt>Shown</dt><dd>Under the seed, as a box of four cells that fills up and the level's name. Hovering over them shows the text below. It needs a mouse, so phones show only the box and the name.</dd>
+      </dl>
+      <div class="table-scroll"><table class="compare words">
+        <thead><tr><th>Level</th><th>Box</th><th>Hover text</th></tr></thead>
+        <tbody>
+          <tr><td>Easy</td><td>1/4</td><td>Singles are enough</td></tr>
+          <tr><td>Medium</td><td>2/4</td><td>Needs pairs, triples or locked digits</td></tr>
+          <tr><td>Hard</td><td>3/4</td><td>Needs an X-Wing, XY-Wing, Swordfish or quad</td></tr>
+          <tr><td>Expert</td><td>4/4</td><td>Needs more than an X-Wing, XY-Wing or Swordfish</td></tr>
+        </tbody>
+      </table></div>
+      <dl>
+        <dt>Locked</dt><dd>Locked digits: a digit's places in one unit (a row, column or box) all lie in another too, so it can't be anywhere else in that one.</dd>
+        <dt>Groups</dt><dd>Pairs, triples and quads: two, three or four cells in a unit with only that many digits between them, or that many digits with only that many cells. Nothing else fits there, and those digits fit nowhere else in the unit. Quads count as hard.</dd>
+        <dt>X-Wing</dt><dd>In two rows, a digit fits only the same two columns, so it can't be anywhere else in those columns. It works the other way round too. A Swordfish is the same with three.</dd>
+        <dt>XY-Wing</dt><dd>A cell with digits x and y shares a unit with one holding x and z, and with one holding y and z. One of those two must be z, so no cell that shares a unit with both can be.</dd>
         <dt>Cost</dt><dd>About 0.02 ms of the 0.11 ms a puzzle takes, 8 KB of wasm in each version, and under 0.5 KB in the page. No extra request.</dd>
       </dl>
       <p class="why">Sudoku has no standard scale, so this one is ours. It names <b>the hardest kind of step, not how long a puzzle takes</b>: a single X-Wing makes a puzzle hard, however easy the rest is. The number of clues doesn't predict it, averaging about 27 at every level. Rating never changes the puzzle, and a seed always has the same level. The shares are from 10,000 puzzles.</p>

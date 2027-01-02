@@ -32,6 +32,15 @@ file instead of scraping it.
   medium (needs locked digits, pairs or triples), hard (needs an X-Wing,
   Swordfish, XY-Wing or quad) or expert (needs more than those). About two in
   three are easy and one in five is expert. You can't ask for a level.
+- The level is the hardest kind of step needed when always taking the easiest
+  one available, not how long the puzzle takes. A seed always has the same level, in
+  either language. [How it's worked out](https://sudoku.eswat2.app/architecture#levels)
+- A box of four cells beside the level fills up as it gets harder, and hovering
+  over the level shows what it needs:
+  - Easy: "Singles are enough"
+  - Medium: "Needs pairs, triples or locked digits"
+  - Hard: "Needs an X-Wing, XY-Wing, Swordfish or quad"
+  - Expert: "Needs more than an X-Wing, XY-Wing or Swordfish"
 - To share a puzzle, link to it: https://sudoku.eswat2.app/?seed=k3f9x2ab opens
   that one, made in Rust. Add `&engine=blood` to have Blood make it: the board is
   the same. Clicking the seed in the game copies its link. If a game is in

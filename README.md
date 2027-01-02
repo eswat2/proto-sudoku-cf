@@ -112,21 +112,66 @@ there's no standard scale for sudoku, so this one is ours. the rating takes the 
 | `hard` | _an X-Wing, a Swordfish, an XY-Wing or a quad_ | 4% |
 | `expert` | _something beyond those, which the rating doesn't look for_ | 19% |
 
-the number of clues says little about it: the average is about 27 at every level. rating adds about 0.02 ms to a puzzle, and 0.2 ms to the first one after the Worker starts. it makes no extra requests, and the free plan's limit is 10 ms a request.
+the number of clues says little about it: the average is about 27 at every level.
 
-how it works, in `src/rate.rs`:
+### what the game shows
+
+the level sits under the seed: a box of four cells, then the name. hovering over either one shows what the level needs:
+
+| Level | Box | Hover text |
+| :--- | :--- | :--- |
+| Easy | _1 of 4 filled_ | "Singles are enough" |
+| Medium | _2 of 4_ | "Needs pairs, triples or locked digits" |
+| Hard | _3 of 4_ | "Needs an X-Wing, XY-Wing, Swordfish or quad" |
+| Expert | _4 of 4_ | "Needs more than an X-Wing, XY-Wing or Swordfish" |
+
+- the names and hover text are in `LEVELS` in `public/index.html`. the engines only return a digit, 0 to 3, and `src/index.js` turns it into the word in the response. so the text is the same whichever language made the puzzle.
+- expert's text doesn't mention quads, but the rating tries them too before it gives up.
+- it's a plain `title`, so it needs a mouse: a phone shows only the box and the name. the About page explains the levels for everyone.
+- a game saved before levels existed shows no level.
+
+### the steps it knows
+
+a _unit_ is a row, a column or a box. two cells _see_ each other if they share one. every step but the singles only rules digits out, which is what uncovers the next single.
+
+| Level | Step | What it is | In `rate.rs` |
+| :--- | :--- | :--- | :--- |
+| `easy` | naked single | _a cell with one digit left_ | `fill_singles` (`board.rs`) |
+| `easy` | hidden single | _a digit with one place left in a unit_ | `fill_singles` (`board.rs`) |
+| `medium` | locked digits | _a digit's places in one unit all lie in another unit too, so it can't be anywhere else in that one. for example, in a box they all fall in one row_ | `locked` |
+| `medium` | naked pair or triple | _two cells in a unit with only two digits between them, or three with three: no other cell in the unit can have those digits_ | `subsets` |
+| `medium` | hidden pair or triple | _two digits with only two places between them in a unit, or three with three: those cells can't hold anything else_ | `subsets` |
+| `hard` | X-Wing | _in two rows, a digit fits only the same two columns, so it can't be anywhere else in those columns. or columns and rows the other way round_ | `fish` |
+| `hard` | Swordfish | _an X-Wing with three rows and three columns_ | `fish` |
+| `hard` | XY-Wing | _a cell with digits x and y sees one with x and z and one with y and z. one of those two must be z, so no cell that sees both can be_ | `wings` |
+| `hard` | naked or hidden quad | _a pair or triple, with four_ | `subsets` |
+
+the Blood functions have the same names, in `blood/rate.blood` and `blood/board.blood`. anything else makes a puzzle `expert`: longer chains, colouring, bigger fish, or a guess.
+
+### cost
+
+rating adds about 0.02 ms to a puzzle, and 0.2 ms to the first one after the Worker starts. it makes no extra requests, and the free plan's limit is 10 ms a request.
+
+### how it works
+
+this is `rate()` in `src/rate.rs`, and the same in `blood/rate.blood`:
 
 1. fill in singles until there are none left. if the board is full, stop: the level is the hardest one reached so far.
 2. try every medium step. if any of them rules a digit out, go back to 1.
 3. only if none did, try every hard step. if one helps, go back to 1.
 4. if nothing helps, stop: it's `expert`.
 
-what the level does and doesn't say:
+### what the level does and doesn't say
 
 - it's the hardest _kind_ of step, not how many there are or how long the puzzle takes. one X-Wing makes a puzzle `hard`, however easy the rest is.
 - `expert` means the rating ran out of steps, so it covers everything from slightly past an XY-Wing to very hard.
 - it never changes the puzzle, and a seed always has the same level, in Rust and in Blood. teaching the rating a new step would move some `expert` puzzles down, so that's a decision, not a tidy-up.
 - it's only a label: you can't ask for a level.
+
+### how it's checked
+
+- `tests/puzzles.rs` has a known puzzle for each level, plus "AI Escargot", a famously hard one that has to come out `expert`. it also checks that turning a puzzle on its side, swapping its bands and renaming its digits doesn't change the level, on 2,000 puzzles.
+- `scripts/check-engines.mjs` checks that Rust and Blood give the same level, on 10,000 puzzles.
 
 ## v1 and v2:
 

@@ -219,7 +219,9 @@ The build needs the wasm target (`rustup target add wasm32-unknown-unknown`).
 - **A sixth deliberate difference:** the puzzle's level sits under its seed
   (`.level`), in the height the "new puzzle" caption already uses. A box of four cells
   beside it fills up with the level, in greys, because the game's red, green and
-  yellow already mean other things. It's only a
+  yellow already mean other things. Its hover text (a `title`) says what the
+  level needs. The names and text are in `LEVELS` in `index.html`, and are quoted in the README,
+  `architecture.html` and `llms.txt`: change them together. It's only a
   label: there's no way to ask for a level. Saves from before ratings have no
   level and show none.
 - **A seventh deliberate difference:** the link to eswat2.dev in the top-right corner
