@@ -39,10 +39,10 @@ links in anything committed here: code, docs, commit messages.
   first puzzle. The README has
   the numbers and the query that counts requests over 10 ms.
 - `src/lib.rs`: the wasm export, `puzzle_line(seed)`: the puzzle's 81
-  characters, then the solution's 81. **Keep web code out of it**: no requests,
-  headers or JSON. `generate.rs` makes puzzles, `bands.rs` is the solver and
+  characters, the solution's 81, then a digit for the level. **Keep web code out of it**: no requests,
+  headers or JSON. `generate.rs` makes puzzles, `rate.rs` rates them, `bands.rs` is the solver and
   `board.rs` is the simpler board used for the random fill.
-- `blood/`: the same four files in Blood, line for line. **Change both or
+- `blood/`: the same five files in Blood, line for line. **Change both or
   neither**, then rebuild `blood/puzzle.wasm` (it's in git) and run
   `scripts/check-engines.mjs`. A seed must keep giving the same puzzle in both.
 - `src/blood.js`: calls the Blood module. **The game must never depend on
@@ -64,7 +64,7 @@ links in anything committed here: code, docs, commit messages.
 - `benches/puzzle.rs`: Criterion benchmarks for solve and a full puzzle
   (`cargo bench`), run natively.
 - `tests/puzzles.rs`: checks puzzles with a separate, simple solver.
-- `scripts/check-engines.mjs`: checks that both languages make the same puzzles.
+- `scripts/check-engines.mjs`: checks that both languages make the same puzzles, with the same levels.
 - `scripts/check-seeds.mjs`: checks the seed text in `src/seed.js`.
 - `scripts/build-id.sh`: works out the page's build id; `--stamp` writes it.
 - `scripts/build-blood.sh`: rebuilds `blood/puzzle.wasm`; needs Blood 0.0.28.
@@ -134,7 +134,7 @@ The build needs the wasm target (`rustup target add wasm32-unknown-unknown`).
 ## The API
 
 - Keep the `/api/puzzle` JSON shape: `metrics.counts`, `puzzle`, `ref`, `tag`, `engine`,
-  `seed`.
+  `seed`, `level`.
   The page and saved games depend on it. If it changes, regenerate
   the JSON in `public/api-sample.html` and the examples in `llms.txt` and the README.
 - To call it locally: `curl -H 'Sec-Fetch-Site: same-origin' localhost:8787/api/puzzle`.
@@ -142,6 +142,11 @@ The build needs the wasm target (`rustup target add wasm32-unknown-unknown`).
   code runs, so timers read 0, and `std::time::Instant` panics in wasm.
   Timings live in `cargo bench`.
 - `tag` is `"cloudflare"`. `engine` says which language made the puzzle.
+- `level` is `easy`, `medium`, `hard` or `expert`: the hardest step a person
+  needs. The README has the scale. **It must not change for a seed** once it's
+  out, so a new technique in `rate.rs` needs a decision, not just a commit:
+  it would move some expert puzzles to hard. Rating runs on every puzzle, so
+  time it (`cargo bench`) after a change; it took about 17 µs natively.
 - `seed` is text, 8 characters from `src/seed.js` (40 bits), because a 64-bit
   number would be rounded in JSON. **A seed must always give the same puzzle**:
   people have links to them. A change to the generator that alters its output
@@ -204,6 +209,10 @@ The build needs the wasm target (`rustup target add wasm32-unknown-unknown`).
   it, the page asks in a `<dialog>` before replacing it, and Escape keeps the
   game. The query goes once the link has been handled,
   so a reload keeps your game. Older saves have no seed and show none.
+- **A sixth deliberate difference:** the puzzle's level sits under its seed
+  (`.level`), in the height the "new puzzle" caption already uses. It's only a
+  label: there's no way to ask for a level. Saves from before ratings have no
+  level and show none.
 - Blood's filled half is a deep red (`#a4161a`), not the bright `#ff4136`, which
   already means delete and is too light behind white text.
 - **After changing the inline script, run `bash scripts/build-id.sh --stamp`.**

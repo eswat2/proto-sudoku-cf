@@ -1,7 +1,7 @@
 namespace sudoku.export
 
-/// Writes the puzzle's 81 characters ('.' for a blank), then the solution's 81.
-/// Returns how many it wrote.
+/// Writes the puzzle's 81 characters ('.' for a blank), the solution's 81, then
+/// its level, 0 to 3 (see rate.blood). Returns how many it wrote.
 @export("puzzle_line")
 pub fn puzzle_line(seed: u64, mut out: [u8]) -> u32 {
     let p = sudoku.generate.puzzle(seed)
@@ -9,5 +9,6 @@ pub fn puzzle_line(seed: u64, mut out: [u8]) -> u32 {
         out[i] = if p.clues[i] == 0 { 46 } else { p.clues[i] + 48 }
         out[81 + i] = p.solution[i] + 48
     }
-    162
+    out[162] = sudoku.rate.rate(p.clues) + 48
+    163
 }

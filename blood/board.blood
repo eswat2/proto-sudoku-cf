@@ -3,7 +3,7 @@
 /// left in a row, column or box (a hidden single). Twin: ../src/board.rs
 namespace sudoku.board
 
-priv const ALL: u16 = 0x1ff
+const ALL: u16 = 0x1ff
 
 /// The 9 cells of each row (0-8), column (9-17) and box (18-26).
 priv fn unit_table() -> [[u8; 9]; 27] {
@@ -32,8 +32,8 @@ priv fn peer_table() -> [[u8; 20]; 81] {
     }
     t
 }
-priv const UNITS: [[u8; 9]; 27] = unit_table()
-priv const PEERS: [[u8; 20]; 81] = peer_table()
+const UNITS: [[u8; 9]; 27] = unit_table()
+const PEERS: [[u8; 20]; 81] = peer_table()
 
 /// Copied before each guess, so there is nothing to undo.
 @derive(Copy)

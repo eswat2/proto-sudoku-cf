@@ -12,7 +12,7 @@
     />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <!-- A hash of the script below; scripts/build-id.sh writes it. -->
-    <meta name="build" content="9471ba42" />
+    <meta name="build" content="a786e7d1" />
     <title>proto-sudoku</title>
     <style>
       /* A muted page with the game on a white card. The component has no
@@ -116,6 +116,14 @@
           if (location.search) history.replaceState(null, "", location.pathname)
         }
 
+        // The hardest step the puzzle needs, as rated by the engine.
+        const LEVELS = {
+          easy: ["Easy", "Singles are enough"],
+          medium: ["Medium", "Needs pairs, triples or locked digits"],
+          hard: ["Hard", "Needs an X-Wing, XY-Wing, Swordfish or quad"],
+          expert: ["Expert", "Needs more than an X-Wing, XY-Wing or Swordfish"],
+        }
+
         const icon = (body, attrs = "") =>
           `<svg width="24" height="24" viewBox="0 0 24 24" role="img" aria-label="title"${attrs}>${body}<path d="M0 0h24v24H0z" fill="none"/></svg>`
         const FINGERPRINT = icon(
@@ -168,7 +176,9 @@ button{white-space:nowrap;border-radius:.375rem;border:1px solid #4e5964;font-we
 .new[data-engine=blood][aria-pressed=true]:hover{background:#8a1216}
 .new:focus-visible{position:relative;outline:2px solid #001f3f;outline-offset:2px}
 .check{background:#ffdc00}
-.seed{margin:0 0 0 auto;padding:0 0 .5rem;border:0;background:none;font-size:.75rem;font-weight:400;line-height:1rem;color:#4e5964;text-decoration:underline;text-decoration-color:#c5ccd3;text-underline-offset:3px;cursor:pointer}
+.about{align-self:stretch;margin-left:auto;display:flex;flex-direction:column;align-items:flex-end}
+.level{margin-top:auto;font-size:.75rem;line-height:1rem;color:#4e5964}
+.seed{margin:0;padding:0 0 .5rem;border:0;background:none;font-size:.75rem;font-weight:400;line-height:1rem;color:#4e5964;text-decoration:underline;text-decoration-color:#c5ccd3;text-underline-offset:3px;cursor:pointer}
 .seed:hover{color:#001f3f;text-decoration-color:currentColor}
 .offer{box-sizing:border-box;width:20rem;max-width:calc(100vw - 2rem);padding:1.25rem;border:0;border-radius:.875rem;background:#fff;color:#001f3f;font-size:.875rem;line-height:1.25rem;box-shadow:0 8px 32px #14171f40}
 .offer::backdrop{background:#14171f73}
@@ -282,6 +292,7 @@ button{white-space:nowrap;border-radius:.375rem;border:1px solid #4e5964;font-we
             this.pick = undefined
             this.madeBy = undefined
             this.seed = undefined
+            this.level = undefined
             this.offer = undefined
             this.note = undefined
             this.loading = loading
@@ -291,8 +302,9 @@ button{white-space:nowrap;border-radius:.375rem;border:1px solid #4e5964;font-we
 
           // puzzle is 81 characters with "." for blanks; ref is the solution
           // in base64. A cell is a clue where the two agree.
-          load({ puzzle = "", ref = "", engine, seed }, inputs = "") {
+          load({ puzzle = "", ref = "", engine, seed, level }, inputs = "") {
             this.seed = SEED.test(seed) ? seed : undefined // missing in older saves
+            this.level = LEVELS[level] // missing in saves from before ratings
             this.madeBy = ENGINES[engine] // unknown in games saved before the choice
             const solution = atob(ref)
             this.list = [...puzzle].map((key, i) => ({
@@ -472,7 +484,11 @@ button{white-space:nowrap;border-radius:.375rem;border:1px solid #4e5964;font-we
                 ? `<button class="check">Check ?</button>`
                 : "") +
               (this.seed
-                ? `<button class="seed" title="Puzzle seed: click to copy a link to this puzzle">#${this.seed}</button>`
+                ? `<div class="about"><button class="seed" title="Puzzle seed: click to copy a link to this puzzle">#${this.seed}</button>${
+                    this.level
+                      ? `<span class="level" title="${this.level[1]}">${this.level[0]}</span>`
+                      : ""
+                  }</div>`
                 : "")
 
             if (held) {

@@ -3,7 +3,7 @@
 //! left in a row, column or box (a hidden single). Twin: ../blood/board.blood
 #![forbid(unsafe_code)]
 
-const ALL: u16 = 0x1ff;
+pub const ALL: u16 = 0x1ff;
 
 /// The 9 cells of each row (0-8), column (9-17) and box (18-26).
 const fn unit_table() -> [[u8; 9]; 27] {
@@ -37,8 +37,8 @@ const fn peer_table() -> [[u8; 20]; 81] {
     }
     t
 }
-static UNITS: [[u8; 9]; 27] = unit_table();
-static PEERS: [[u8; 20]; 81] = peer_table();
+pub static UNITS: [[u8; 9]; 27] = unit_table();
+pub static PEERS: [[u8; 20]; 81] = peer_table();
 
 /// Copied before each guess, so there is nothing to undo.
 #[derive(Clone, Copy)]

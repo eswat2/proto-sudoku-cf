@@ -26,6 +26,10 @@ file instead of scraping it.
   language. The filled half shows which one made the puzzle on the board.
 - Every puzzle has a seed of 8 characters, shown beside the buttons as
   `#k3f9x2ab`. A seed always gives the same puzzle, in either language.
+- Every puzzle has a level, shown under the seed: easy (singles are enough),
+  medium (needs locked digits, pairs or triples), hard (needs an X-Wing,
+  Swordfish, XY-Wing or quad) or expert (needs more than those). About two in
+  three are easy and one in five is expert. You can't ask for a level.
 - To share a puzzle, link to it: https://sudoku.eswat2.app/?seed=k3f9x2ab opens
   that one, made in Rust. Add `&engine=blood` to have Blood make it: the board is
   the same. Clicking the seed in the game copies its link. If a game is in
@@ -51,7 +55,8 @@ field, is on the
   "ref": "NDcyMTgzNTk2NTMx...",
   "tag": "cloudflare",
   "engine": "rust",
-  "seed": "k3f9x2ab"
+  "seed": "k3f9x2ab",
+  "level": "easy"
 }
 ```
 
@@ -63,6 +68,7 @@ field, is on the
 - engine: the language that made the puzzle, `rust` or `blood`.
 - seed: the puzzle's number: 8 characters, digits and lower-case letters
   without i, l, o and u.
+- level: how hard it is: `easy`, `medium`, `hard` or `expert`.
 
 ## Source
 

@@ -1,0 +1,223 @@
+/// Rates a puzzle by the hardest step a person needs to solve it: always take
+/// the easiest step there is, and remember the hardest one taken. The seed
+/// isn't involved, and nothing here changes the puzzle.
+/// Twin: ../src/rate.rs
+namespace sudoku.rate
+
+/// Singles are enough.
+const EASY: u8 = 0
+/// Needs locked digits, pairs or triples.
+const MEDIUM: u8 = 1
+/// Needs an X-Wing, a Swordfish, an XY-Wing or a quad.
+const HARD: u8 = 2
+/// Needs something that isn't looked for here.
+const EXPERT: u8 = 3
+
+/// Where each digit can still go in each unit: a bit for each of its 9 cells.
+struct Places { at: [[u16; 9]; 27] }
+
+pub fn rate(clues: [u8; 81]) -> u8 {
+    let b = sudoku.board.BLANK
+    for cell: u64 in 0..81 {
+        if clues[cell] != 0 {
+            let bit: u16 = 1
+            for _i: u8 in 1..clues[cell] { bit += bit }
+            sudoku.board.place(mut b, cell, bit)
+        }
+    }
+    let level: u8 = EASY
+    while true {
+        if !sudoku.board.fill_singles(mut b) { return EXPERT }
+        if b.left == 0 { return level }
+        let p = places(b)
+        if medium(mut b, p) {
+            if level == EASY { level = MEDIUM }
+        } else if hard(mut b, p) {
+            level = HARD
+        } else {
+            return EXPERT
+        }
+    }
+    EXPERT
+}
+
+priv fn places(b: sudoku.board.Board) -> Places {
+    let p = Places { at: [[0u16; 9]; 27] }
+    for u: u64 in 0..27 {
+        let here: u16 = 1
+        for k: u64 in 0..9 {
+            let m: u16 = b.options[sudoku.board.UNITS[u][k].to_u64()]
+            while m != 0 {
+                p.at[u][m.trailing_zeros().to_u64()] |= here
+                m &= m - 1
+            }
+            here += here
+        }
+    }
+    p
+}
+
+/// Rules digits out of a cell. True if any of them was still possible.
+priv fn cut(mut b: sudoku.board.Board, cell: u64, digits: u16) -> bool {
+    let hit = b.options[cell] & digits != 0
+    b.options[cell] &= ~digits
+    hit
+}
+
+priv fn medium(mut b: sudoku.board.Board, p: Places) -> bool {
+    let hit = locked(mut b, p)
+    if subsets(mut b, p, 2) { hit = true }
+    if subsets(mut b, p, 3) { hit = true }
+    hit
+}
+
+priv fn hard(mut b: sudoku.board.Board, p: Places) -> bool {
+    let hit = fish(mut b, p, 2)
+    if fish(mut b, p, 3) { hit = true }
+    if wings(mut b) { hit = true }
+    if subsets(mut b, p, 4) { hit = true }
+    hit
+}
+
+priv fn has(set: u16, k: u64) -> bool {
+    (set >> k.to_u16()) & 1 == 1
+}
+
+priv fn within(cell: u64, unit: u64) -> bool {
+    if unit < 9 { return cell / 9 == unit }
+    if unit < 18 { return cell % 9 == unit - 9 }
+    cell / 27 * 3 + cell % 9 / 3 == unit - 18
+}
+
+/// A digit's places in one unit all lie in another unit too, so it can't go
+/// anywhere else in that one.
+priv fn locked(mut b: sudoku.board.Board, p: Places) -> bool {
+    let hit = false
+    for u: u64 in 0..27 {
+        let bit: u16 = 1
+        for d: u64 in 0..9 {
+            let m: u16 = p.at[u][d]
+            if m != 0 && m.popcount() <= 3 {
+                let first: u64 = sudoku.board.UNITS[u][m.trailing_zeros().to_u64()].to_u64()
+                let others: [u64; 3] = [first / 9, 9 + first % 9, 18 + first / 27 * 3 + first % 9 / 3]
+                for other in others {
+                    let all = other != u
+                    for k: u64 in 0..9 {
+                        if has(m, k) && !within(sudoku.board.UNITS[u][k].to_u64(), other) { all = false }
+                    }
+                    if all {
+                        for k: u64 in 0..9 {
+                            let cell: u64 = sudoku.board.UNITS[other][k].to_u64()
+                            if !within(cell, u) && cut(mut b, cell, bit) { hit = true }
+                        }
+                    }
+                }
+            }
+            bit += bit
+        }
+    }
+    hit
+}
+
+/// `size` of the 9 sets, as bits in `chosen`, that have only `size` members
+/// between them, listed in `members`. Both are 0 if there are none.
+@derive(Copy)
+struct Subset {
+    chosen: u16
+    members: u16
+}
+priv const NONE: Subset = Subset { chosen: 0, members: 0 }
+
+/// Finds a subset whose members also turn up in the other sets. Cells and their
+/// digits, digits and their cells, and lines and their crossings all fit this.
+priv fn subset(sets: [u16; 9], size: u16, from: u64, s: Subset) -> Subset {
+    if s.chosen.popcount() == size {
+        if s.members.popcount() != size { return NONE }
+        for k: u64 in 0..9 {
+            if !has(s.chosen, k) && sets[k] & s.members != 0 { return s }
+        }
+        return NONE
+    }
+    for k: u64 in from..9 {
+        let members: u16 = s.members | sets[k]
+        if sets[k] != 0 && members.popcount() <= size {
+            let one: u16 = 1
+            let found = subset(sets, size, k + 1, Subset { chosen: s.chosen | (one << k.to_u16()), members: members })
+            if found.chosen != 0 { return found }
+        }
+    }
+    NONE
+}
+
+/// Pairs, triples and quads, naked and hidden.
+priv fn subsets(mut b: sudoku.board.Board, p: Places, size: u16) -> bool {
+    let hit = false
+    for u: u64 in 0..27 {
+        let cells = [0u16; 9]
+        for k: u64 in 0..9 { cells[k] = b.options[sudoku.board.UNITS[u][k].to_u64()] }
+        let naked = subset(cells, size, 0, NONE)
+        let hidden = subset(p.at[u], size, 0, NONE)
+        for k: u64 in 0..9 {
+            let cell: u64 = sudoku.board.UNITS[u][k].to_u64()
+            if !has(naked.chosen, k) && cut(mut b, cell, naked.members) { hit = true }
+            if has(hidden.members, k) && cut(mut b, cell, sudoku.board.ALL & ~hidden.chosen) { hit = true }
+        }
+    }
+    hit
+}
+
+/// X-Wing (2) and Swordfish (3): a digit's places in `size` rows fall in only
+/// `size` columns, so it can't be anywhere else in those columns. Or the
+/// other way round.
+priv fn fish(mut b: sudoku.board.Board, p: Places, size: u16) -> bool {
+    let hit = false
+    let bit: u16 = 1
+    for d: u64 in 0..9 {
+        for across: u64 in 0..2 {
+            let lines = [0u16; 9]
+            for k: u64 in 0..9 { lines[k] = p.at[across * 9 + k][d] }
+            let s = subset(lines, size, 0, NONE)
+            if s.chosen != 0 {
+                for i: u64 in 0..9 {
+                    for j: u64 in 0..9 {
+                        if !has(s.chosen, i) && has(s.members, j) {
+                            let cell: u64 = if across == 1 { j * 9 + i } else { i * 9 + j }
+                            if cut(mut b, cell, bit) { hit = true }
+                        }
+                    }
+                }
+            }
+        }
+        bit += bit
+    }
+    hit
+}
+
+/// XY-Wing: a cell with digits x and y sees one with x and z and one with y and
+/// z. One of those two must be z, so a cell that sees both can't be.
+priv fn wings(mut b: sudoku.board.Board) -> bool {
+    let hit = false
+    for pivot: u64 in 0..81 {
+        let xy: u16 = b.options[pivot]
+        if xy.popcount() == 2 {
+            for i: u64 in 0..20 {
+                let one: u64 = sudoku.board.PEERS[pivot][i].to_u64()
+                let xz: u16 = b.options[one]
+                if xz.popcount() == 2 && (xz & xy).popcount() == 1 {
+                    let z: u16 = xz & ~xy
+                    for j: u64 in i + 1..20 {
+                        let two: u64 = sudoku.board.PEERS[pivot][j].to_u64()
+                        if b.options[two] == ((xy & ~xz) | z) {
+                            for peer in sudoku.board.PEERS[one] {
+                                let cell: u64 = peer.to_u64()
+                                let sees = cell != two && (cell / 9 == two / 9 || cell % 9 == two % 9 || within(cell, 18 + two / 27 * 3 + two % 9 / 3))
+                                if sees && cut(mut b, cell, z) { hit = true }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    hit
+}

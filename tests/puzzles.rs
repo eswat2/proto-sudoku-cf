@@ -1,6 +1,6 @@
 //! Checks puzzles with a deliberately simple solver that shares no code with
 //! the one being tested.
-use rust_sudoku_api::{bands, generate, puzzle_line};
+use rust_sudoku_api::{bands, generate, puzzle_line, rate};
 
 /// Counts solutions up to 2, trying the cell with the fewest options first.
 fn count(g: &mut [u8; 81], found: &mut u32) {
@@ -72,5 +72,37 @@ fn the_solver_counts_correctly() {
 fn a_seed_never_changes() {
     assert_eq!(puzzle_line(42), concat!(
         "..35..4..5.12.6.3...47.8.....8....6.2.7...1.8.6....3.....4.38...1.8.72.4..5..16..",
-        "723519486581246739694738521158374962237695148469182357972463815316857294845921673"));
+        "723519486581246739694738521158374962237695148469182357972463815316857294845921673", "0"));
+}
+
+fn level(puzzle: &str) -> u8 {
+    let mut clues = [0u8; 81];
+    for (i, c) in puzzle.bytes().enumerate() { if c != b'.' { clues[i] = c - b'0' } }
+    rate::rate(&clues)
+}
+
+#[test]
+fn known_puzzles_get_their_level() {
+    // One from each level, rated by a separate grader too.
+    assert_eq!(level("..19.537....6..4.2.....4...5.416.7.............9.731.8...3.....9.8..6....734.15.."), rate::EASY);
+    assert_eq!(level(".98..6.....78.1.4.......2...7.2...9.3.5.4.8.7.8...7.3...3.......2.9.31.....5..36."), rate::MEDIUM);
+    assert_eq!(level("9....8.16...2..7.....6..4.9..981....1.4...8.2....326..4.6..5.....5..7...89.1....5"), rate::HARD);
+    assert_eq!(level("....4.3.54.5..61...1.....6.7...649.....831.....872...6.6.....3...76..5.11.2.5...."), rate::EXPERT);
+    // A well-known very hard one, "AI Escargot".
+    assert_eq!(level("1....7.9..3..2...8..96..5....53..9...1..8...26....4...3......1..4......7..7...3.."), rate::EXPERT);
+}
+
+/// Turning a puzzle on its side, swapping its bands or renaming its digits
+/// doesn't make it any harder.
+#[test]
+fn a_level_survives_shuffling() {
+    for seed in 0..2000 {
+        let p = generate::puzzle(seed).clues;
+        let mut q = [0u8; 81];
+        for i in 0..81 {
+            let (row, column) = ((i % 9 + 3) % 9, i / 9);
+            q[row * 9 + column] = if p[i] == 0 { 0 } else { p[i] % 9 + 1 };
+        }
+        assert_eq!(rate::rate(&p), rate::rate(&q), "seed {seed}");
+    }
 }

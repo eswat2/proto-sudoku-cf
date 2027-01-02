@@ -26,8 +26,10 @@ try {
   console.error('blood did not load:', err);
 }
 
-// Both take a 64-bit seed and return the puzzle's 81 characters, then the
-// solution's 81. The same seed gives the same puzzle in both.
+// Both take a 64-bit seed and return the puzzle's 81 characters, the
+// solution's 81, then a digit for the level. The same seed gives the same
+// puzzle and level in both.
+const LEVELS = ['easy', 'medium', 'hard', 'expert'];
 function makeLine(engine, seed) {
   if (engine === 'blood' && bloodLine) {
     try {
@@ -51,10 +53,11 @@ function newPuzzle(wanted, seed = randomSeed()) {
   return Response.json({
     metrics: { counts: { blanks, clues: 81 - blanks } },
     puzzle,
-    ref: btoa(line.slice(81)),
+    ref: btoa(line.slice(81, 162)),
     tag: 'cloudflare',
     engine,
     seed,
+    level: LEVELS[line[162]],
   });
 }
 

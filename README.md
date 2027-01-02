@@ -60,7 +60,7 @@ npx wrangler@4 triggers deploy
 
 static files win over the Worker: any path matching a file in `public/` never runs the Worker. for the rest, `src/index.js` does the routing and builds the JSON in plain JavaScript, and only a puzzle request runs the wasm, which returns the puzzle and its solution as one string. methods other than `GET` and `HEAD` get 405.
 
-the routing used to be in Rust too. it moved on 2026-12-23 because most requests that miss `public/` are scanners, and answering those in wasm on a freshly started Worker often passed the free plan's 10 ms of CPU: in 30 days, 38 of the 41 requests over it were 404s. it also halved the wasm, from 535 KB to 264 KB. requests over the limit fell from 11.4% (34 of 299, the 7 days before) to 0.6% (1 of 170, the 3 days after). dropping the `worker`, `serde_json` and `base64` crates and building with wasm-pack instead of worker-build then took the wasm to 76 KB, and replacing the `sudoku` crate with our own solver took it to 29 KB. to count requests over the limit:
+the routing used to be in Rust too. it moved on 2026-12-23 because most requests that miss `public/` are scanners, and answering those in wasm on a freshly started Worker often passed the free plan's 10 ms of CPU: in 30 days, 38 of the 41 requests over it were 404s. it also halved the wasm, from 535 KB to 264 KB. requests over the limit fell from 11.4% (34 of 299, the 7 days before) to 0.6% (1 of 170, the 3 days after). dropping the `worker`, `serde_json` and `base64` crates and building with wasm-pack instead of worker-build then took the wasm to 76 KB, and replacing the `sudoku` crate with our own solver took it to 29 KB. rating puzzles brought it to 37 KB. to count requests over the limit:
 
 ```
 cf sql query "SELECT httpResponseStatus, COUNT(*) AS n FROM events.workersInvocations WHERE timestamp >= NOW() - INTERVAL '3' DAY AND scriptName = 'proto-sudoku-cf' AND cpuTimeUs > 10000 GROUP BY httpResponseStatus LIMIT 10"
@@ -81,13 +81,14 @@ one algorithm, two languages, and no sudoku library. the files match one to one:
 | `src/generate.rs` | `blood/generate.blood` | _makes a puzzle from a numeric seed: fill a board at random, then remove clues in symmetric pairs while one solution remains_ |
 | `src/bands.rs` | `blood/bands.blood` | _the solver: a 27-bit mask per digit for every three rows, and a table of the six patterns a digit can follow in them_ |
 | `src/board.rs` | `blood/board.blood` | _a simpler board, used for the random fill_ |
+| `src/rate.rs` | `blood/rate.blood` | _rates it: solves it the way a person would and notes the hardest step_ |
 | `src/lib.rs` | `blood/export.blood` | _`puzzle_line(seed)`, the one function JavaScript calls_ |
 
 the same seed gives the same puzzle in both. to check that, and the puzzles themselves:
 
 ```
 cargo test                       # against a separate, much simpler solver
-node scripts/check-engines.mjs   # rust and blood agree on 10,000 seeds (after a build)
+node scripts/check-engines.mjs   # rust and blood agree on 10,000 puzzles and levels (after a build)
 node scripts/check-seeds.mjs     # the 8-character seeds are valid and don't collide
 ```
 
@@ -96,8 +97,21 @@ wasm, timed in Node on an M1, including the string but not the JSON:
 | | Size | First puzzle | Each one after |
 | :--- | ---: | ---: | ---: |
 | with the `sudoku` crate, before | 75.6 KB | 1.6 ms | 0.13 ms |
-| Rust | 29.2 KB | 0.6 ms | 0.09 ms |
-| Blood | 20.8 KB | 0.4 ms | 0.09 ms |
+| Rust | 36.6 KB | 0.8 ms | 0.11 ms |
+| Blood | 28.5 KB | 0.6 ms | 0.11 ms |
+
+## levels:
+
+there's no standard scale for sudoku, so this one is ours. the rating takes the easiest step there is, over and over, and the hardest one it needed sets the level. the mix is from 10,000 puzzles:
+
+| Level | Needs | Share |
+| :--- | :--- | ---: |
+| `easy` | _singles only_ | 67% |
+| `medium` | _locked digits, pairs or triples_ | 10% |
+| `hard` | _an X-Wing, a Swordfish, an XY-Wing or a quad_ | 4% |
+| `expert` | _something beyond those, which the rating doesn't look for_ | 19% |
+
+the number of clues says little about it: the average is about 27 at every level. rating adds about 0.02 ms to a puzzle, and 0.2 ms to the first one after the Worker starts. it makes no extra requests, and the free plan's limit is 10 ms a request.
 
 Blood is pre-alpha, so the site doesn't depend on it: if the Blood module can't load or fails, Rust makes the puzzle. the compiled module, `blood/puzzle.wasm`, is in git, so building the site doesn't need the Blood compiler. to rebuild it, with Blood 0.0.28:
 
@@ -119,7 +133,8 @@ BLOOD=/path/to/blood bash scripts/build-blood.sh
   "ref": "NDcyMTgzNTk2NTMxOTYyODc0OTY4NDc1MjMxODk3MjE0MzY1MTU2NzM5NDI4MzI0ODU2NzE5NzQzNjk4MTUyMjE5NTQ3NjgzNjg1MzIxOTQ3",
   "tag": "cloudflare",
   "engine": "rust",
-  "seed": "k3f9x2ab"
+  "seed": "k3f9x2ab",
+  "level": "easy"
 }
 ```
 
@@ -131,6 +146,7 @@ BLOOD=/path/to/blood bash scripts/build-blood.sh
 | **tag** | _the platform serving the api_ |
 | **engine** | _the language that made the puzzle: `rust` or `blood`_ |
 | **seed** | _the puzzle's number: 8 characters, digits and lower-case letters without i, l, o and u (`src/seed.js`). the same seed always gives the same puzzle, so `/?seed=k3f9x2ab` is a link to it. the link opens in Rust unless it adds `&engine=blood`_ |
+| **level** | _how hard it is: `easy`, `medium`, `hard` or `expert` (see [levels](#levels))_ |
 
 > `metrics.nanos` was dropped in the Workers port: Workers freezes the clock while code runs, so timings always read 0. Use `cargo bench` instead.
 
@@ -140,7 +156,7 @@ BLOOD=/path/to/blood bash scripts/build-blood.sh
 cargo bench
 ```
 
-times `solve` and `puzzle_line` (the whole job) natively with [criterion][criterion] (`benches/puzzle.rs`). on an M1 they take about 1.7 µs and 64 µs. native is about 1.5x faster than the wasm build Workers runs.
+times `solve`, `rate` and `puzzle_line` (the whole job) natively with [criterion][criterion] (`benches/puzzle.rs`). on an M1 they take about 1.7 µs, 17 µs and 78 µs. native is about 1.5x faster than the wasm build Workers runs.
 
 ## developer notes:
 

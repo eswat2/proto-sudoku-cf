@@ -97,7 +97,7 @@
       </div>
       <dl>
         <dt>Static</dt><dd><code>public/</code>, with no Worker invocation: any path that matches a file. The game page, <code>/about</code>, this page, the sample response, <code>/llms.txt</code>, images and favicons. Most requests never run the puzzle code.</dd>
-        <dt>Worker</dt><dd><code>src/index.js</code>: everything without a matching file. It answers 404s itself, and for a puzzle it calls one of two wasm modules, 29 KB from Rust or 21 KB from Blood, then builds the JSON. Both load when the Worker starts.</dd>
+        <dt>Worker</dt><dd><code>src/index.js</code>: everything without a matching file. It answers 404s itself, and for a puzzle it calls one of two wasm modules, 37 KB from Rust or 29 KB from Blood, then builds the JSON. Both load when the Worker starts.</dd>
         <dt>Local</dt><dd><code>wrangler dev</code> on :8787 runs the <code>wasm-pack</code> build, then the same Worker in a local workerd. No other services to start.</dd>
       </dl>
     </article>
@@ -122,24 +122,25 @@
         <div class="chips"><span class="chip ok">No sudoku library</span></div>
       </div>
       <dl>
-        <dt>Export</dt><dd><code>puzzle_line(seed)</code>, the one function JavaScript calls. It returns 162 characters: the puzzle's 81, then the solution's 81. JavaScript supplies the seed.</dd>
+        <dt>Export</dt><dd><code>puzzle_line(seed)</code>, the one function JavaScript calls. It returns 163 characters: the puzzle's 81, the solution's 81, then a digit for the level. JavaScript supplies the seed.</dd>
         <dt>Seed</dt><dd>Every puzzle has one, 8 characters such as <code>k3f9x2ab</code>, which is about a trillion puzzles. The same seed always gives the same puzzle, in either language, so <a href="/?seed=k3f9x2ab"><code>/?seed=k3f9x2ab</code></a> is a link to one, with nothing stored to make it work. Rust makes it unless the link adds <a href="/?seed=k3f9x2ab&amp;engine=blood"><code>&amp;engine=blood</code></a>.</dd>
         <dt>Generate</dt><dd>Fill an empty board at random, then take clues away in pairs, half a turn apart, for as long as one solution remains. What's left is symmetric, and no pair can be spared.</dd>
+        <dt>Rate</dt><dd>Solve it again the way a person would, always with the easiest step there is. The hardest one needed sets the level: singles are easy, pairs and triples medium, an X-Wing, Swordfish, XY-Wing or quad hard, and anything beyond those expert. It adds about 0.02 ms.</dd>
         <dt>Solve</dt><dd>Checking for that one solution, up to 41 times a puzzle, is most of the work. Each digit gets a 27-bit mask for every three rows, so one operation covers 27 cells. In three rows a digit's places must follow one of six patterns, so a small table shows at once which cells are still possible.</dd>
         <dt>Solve loop</dt><dd>Apply that table to each digit until it rules nothing more out. Settle any cell that is a digit's last place in a row, or that has one digit left, and go round again. When nothing changes, guess, in a cell with two digits left if there is one. Each guess works on a copy of the board, so a wrong one is simply dropped and that digit ruled out. The search stops at a second solution.</dd>
         <dt>Rust</dt><dd><a href="https://rust-lang.org">Rust</a> is the default. <code>wasm-pack build --release</code>, with <code>wasm-opt</code> from the <code>binaryen</code> npm package and LTO. The solver has no <code>unsafe</code> code.</dd>
         <dt>Blood</dt><dd><a href="https://blood-lang.org">Blood</a> is a new systems language, still pre-alpha. This version follows the Rust one line by line. Its compiled module is kept in the repo, so building the site doesn't need the Blood compiler. If it ever fails, Rust makes the puzzle.</dd>
-        <dt>Tests</dt><dd><code>cargo test</code> checks puzzles with a separate, much simpler solver. <code>scripts/check-engines.mjs</code> checks that both languages make the same puzzle from 10,000 seeds.</dd>
+        <dt>Tests</dt><dd><code>cargo test</code> checks puzzles with a separate, much simpler solver. <code>scripts/check-engines.mjs</code> checks that both languages make the same puzzle, with the same level, from 10,000 seeds.</dd>
       </dl>
       <div class="table-scroll"><table class="compare">
         <thead><tr><th>Wasm, timed in Node on an M1</th><th>Size</th><th>First puzzle</th><th>Each one after</th></tr></thead>
         <tbody>
           <tr><td>With the <code>sudoku</code> crate, before</td><td>75.6 KB</td><td>1.6 ms</td><td>0.13 ms</td></tr>
-          <tr><td>Our Rust</td><td>29.2 KB</td><td>0.6 ms</td><td>0.09 ms</td></tr>
-          <tr><td>Our Blood</td><td>20.8 KB</td><td>0.4 ms</td><td>0.09 ms</td></tr>
+          <tr><td>Our Rust</td><td>36.6 KB</td><td>0.8 ms</td><td>0.11 ms</td></tr>
+          <tr><td>Our Blood</td><td>28.5 KB</td><td>0.6 ms</td><td>0.11 ms</td></tr>
         </tbody>
       </table></div>
-      <p class="why">The game used the <code>sudoku</code> crate, which is excellent and still faster at pure solving. Ours <b>makes a puzzle in a third less time</b>, and the puzzles are as hard as before: 27.5 clues on average with either. Players can't feel the difference. The reasons to write it were to understand the problem, to try a new language against a known one, and to put the code under the MIT licence, because the crate's is AGPL. The response carries no timings: Workers freezes the clock while code runs, so a timer would always read 0.</p>
+      <p class="why">The game used the <code>sudoku</code> crate, which is excellent and still faster at pure solving. Ours <b>made a puzzle in a third less time</b> before rating was added, and the puzzles are as hard as before: 27.5 clues on average with either. Players can't feel the difference. The reasons to write it were to understand the problem, to try a new language against a known one, and to put the code under the MIT licence, because the crate's is AGPL. The response carries no timings: Workers freezes the clock while code runs, so a timer would always read 0.</p>
     </article>
 
     <article class="card layer">
@@ -148,7 +149,7 @@
         <div class="chips"><span class="chip ok">Stateless</span></div>
       </div>
       <dl>
-        <dt>Response</dt><dd><code>/api/puzzle</code>: <code>puzzle</code> (81 characters, dots for blanks), <code>ref</code> (the solution in base64), <code>metrics</code> (blanks and clues), <code>tag</code> (<code>"cloudflare"</code>), <code>engine</code> (<code>"rust"</code> or <code>"blood"</code>) and <code>seed</code>, saved by the component.</dd>
+        <dt>Response</dt><dd><code>/api/puzzle</code>: <code>puzzle</code> (81 characters, dots for blanks), <code>ref</code> (the solution in base64), <code>metrics</code> (blanks and clues), <code>tag</code> (<code>"cloudflare"</code>), <code>engine</code> (<code>"rust"</code> or <code>"blood"</code>), <code>seed</code> and <code>level</code>, saved by the component.</dd>
         <dt>Saved</dt><dd><code>localStorage</code>, under <code>proto-sudoku::</code>: <code>data</code> (the response), <code>inputs</code> (your entries) and <code>pick</code> (the selected cell). The language and the seed are part of <code>data</code>, so what the page shows always matches the board.</dd>
       </dl>
       <p class="why">The solution ships with the puzzle <b>on purpose</b>: it's a casual game, and checking in the browser beats a round trip. Base64 hides the answer from a glance; it doesn't protect it.</p>
@@ -168,13 +169,14 @@
 
     <article class="card" id="wasm-size">
       <div class="card-head">
-        <div class="who"><span class="order">History · December 2026</span><h2>How the wasm shrank</h2><span class="title">From 535 KB to 50 KB, with two generators in it</span></div>
+        <div class="who"><span class="order">History · December 2026 to January 2027</span><h2>How the wasm shrank</h2><span class="title">From 535 KB to 65 KB, with two generators in it</span></div>
       </div>
       <dl>
         <dt>535 KB</dt><dd><b>Rust did everything</b>: routing, 404s, JSON and puzzles.</dd>
         <dt>264 KB</dt><dd><b>Dec 23: routing moved to JavaScript.</b> The goal was CPU, not size: scanners were running the wasm just to get a 404. Requests over the free plan's 10 ms fell from 11.4% (34 of 299, the 7 days before) to 0.6% (1 of 170, the 3 days after).</dd>
         <dt>76 KB</dt><dd><b>Dec 26: Rust only makes puzzles.</b> The JSON moved to JavaScript too, so the <code>worker</code>, <code>serde_json</code> and <code>base64</code> crates went, and <code>wasm-pack</code> replaced <code>worker-build</code>. Each of the two changes accounts for roughly half of the drop.</dd>
-        <dt>29 KB</dt><dd><b>Dec 31: our own solver replaced the <code>sudoku</code> crate.</b> It does only what this game needs. The Blood version adds 21 KB beside it.</dd>
+        <dt>29 KB</dt><dd><b>Dec 31: our own solver replaced the <code>sudoku</code> crate.</b> It does only what this game needs. The Blood version added 21 KB beside it.</dd>
+        <dt>37 KB</dt><dd><b>Jan 1: puzzles get a level.</b> Rating them added about 8 KB to each version, so Blood is now 29 KB.</dd>
       </dl>
       <p class="why">Halving it was a side effect. The second step came from asking <b>what Rust was still needed for</b>, and the answer was only the puzzles. Players won't notice, because the wasm stays on Cloudflare and never reaches the browser. The gain is simpler code: 74 packages in <code>Cargo.lock</code> instead of 137, nearly all of them for the benchmarks and the build, and a clean line between making puzzles and serving them.</p>
     </article>
