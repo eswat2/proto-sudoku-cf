@@ -210,7 +210,9 @@ The build needs the wasm target (`rustup target add wasm32-unknown-unknown`).
   game. The query goes once the link has been handled,
   so a reload keeps your game. Older saves have no seed and show none.
 - **A sixth deliberate difference:** the puzzle's level sits under its seed
-  (`.level`), in the height the "new puzzle" caption already uses. It's only a
+  (`.level`), in the height the "new puzzle" caption already uses. A box of four cells
+  beside it fills up with the level, in greys, because the game's red, green and
+  yellow already mean other things. It's only a
   label: there's no way to ask for a level. Saves from before ratings have no
   level and show none.
 - Blood's filled half is a deep red (`#a4161a`), not the bright `#ff4136`, which

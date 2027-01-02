@@ -12,7 +12,7 @@
     />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <!-- A hash of the script below; scripts/build-id.sh writes it. -->
-    <meta name="build" content="a786e7d1" />
+    <meta name="build" content="a799cde6" />
     <title>proto-sudoku</title>
     <style>
       /* A muted page with the game on a white card. The component has no
@@ -124,6 +124,17 @@
           expert: ["Expert", "Needs more than an X-Wing, XY-Wing or Swordfish"],
         }
 
+        // The level as a small box of four cells, filled up to it.
+        const box = (level) =>
+          `<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">${Object.values(
+            LEVELS,
+          )
+            .map(
+              (_, i, all) =>
+                `<rect x="${(i % 2) * 6.5}" y="${i > 1 ? 6.5 : 0}" width="5.5" height="5.5" rx=".75" fill="${i <= all.indexOf(level) ? "#4e5964" : "#c5ccd3"}"/>`,
+            )
+            .join("")}</svg>`
+
         const icon = (body, attrs = "") =>
           `<svg width="24" height="24" viewBox="0 0 24 24" role="img" aria-label="title"${attrs}>${body}<path d="M0 0h24v24H0z" fill="none"/></svg>`
         const FINGERPRINT = icon(
@@ -177,7 +188,7 @@ button{white-space:nowrap;border-radius:.375rem;border:1px solid #4e5964;font-we
 .new:focus-visible{position:relative;outline:2px solid #001f3f;outline-offset:2px}
 .check{background:#ffdc00}
 .about{align-self:stretch;margin-left:auto;display:flex;flex-direction:column;align-items:flex-end}
-.level{margin-top:auto;font-size:.75rem;line-height:1rem;color:#4e5964}
+.level{display:flex;align-items:center;gap:.3125rem;margin-top:auto;font-size:.75rem;line-height:1rem;color:#4e5964}
 .seed{margin:0;padding:0 0 .5rem;border:0;background:none;font-size:.75rem;font-weight:400;line-height:1rem;color:#4e5964;text-decoration:underline;text-decoration-color:#c5ccd3;text-underline-offset:3px;cursor:pointer}
 .seed:hover{color:#001f3f;text-decoration-color:currentColor}
 .offer{box-sizing:border-box;width:20rem;max-width:calc(100vw - 2rem);padding:1.25rem;border:0;border-radius:.875rem;background:#fff;color:#001f3f;font-size:.875rem;line-height:1.25rem;box-shadow:0 8px 32px #14171f40}
@@ -486,7 +497,7 @@ button{white-space:nowrap;border-radius:.375rem;border:1px solid #4e5964;font-we
               (this.seed
                 ? `<div class="about"><button class="seed" title="Puzzle seed: click to copy a link to this puzzle">#${this.seed}</button>${
                     this.level
-                      ? `<span class="level" title="${this.level[1]}">${this.level[0]}</span>`
+                      ? `<span class="level" title="${this.level[1]}">${box(this.level)}${this.level[0]}</span>`
                       : ""
                   }</div>`
                 : "")
