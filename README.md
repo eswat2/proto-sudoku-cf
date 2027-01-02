@@ -130,7 +130,7 @@ what the level does and doesn't say:
 
 ## v1 and v2:
 
-v1 is the single-file page before we wrote our own generator, from 2026-11-12 to late December, with the `sudoku` crate making the puzzles. its [last version][v1] is the one measured here. v2 is what has run since 2027-01-01.
+v1 is the single-file page before we wrote our own generator, from 2026-11-12 to late December, with the `sudoku` crate making the puzzles. its [last version][v1] is the one measured here. v2 is what has run since 2026-12-31; levels came a day later.
 
 v1 is also the one to compare with [the other ten sudokus][ten]: it's the same game as theirs. v2 does things none of them do, so its size isn't a fair match.
 
@@ -208,7 +208,7 @@ times `solve`, `rate` and `puzzle_line` (the whole job) natively with [criterion
 
 ## developer notes:
 
-the game is `public/index.html`: one `<proto-sudoku>` custom element with Shadow DOM, plain CSS and an inline script; the file is about 7 KB compressed. there's nothing to build or bump: edit the file, then restart `npx wrangler@4 dev` (it keeps stale ETags for edited files, so a browser can keep the old page). the toolbar shows `id-<hash>`, a hash of the page's code; `bash scripts/build-id.sh [url]` prints the same id for the file or any server. it reproduces the look and behaviour of the [proto-sudoku-wc][proto-sudoku-wc] Stencil component the page used to load from jsDelivr (about 40 KB), down to its saved-game keys, so games in progress carry over.
+the game is `public/index.html`: one `<proto-sudoku>` custom element with Shadow DOM, plain CSS and an inline script; the file is about 7 KB compressed. there's nothing to build or bump: edit the file, then restart `npx wrangler@4 dev` (it keeps stale ETags for edited files, so a browser can keep the old page). after changing the script, run `bash scripts/build-id.sh --stamp`: it writes a short hash of the page's code into `<meta name="build">` and the About page's footer, and `scripts/deploy.sh` refuses a stale one. `bash scripts/build-id.sh [url]` prints the id for the file or any server. it reproduces the look and behaviour of the [proto-sudoku-wc][proto-sudoku-wc] Stencil component the page used to load from jsDelivr (about 40 KB), down to its saved-game keys, so games in progress carry over.
 
 to check for updates (changes nothing):
 
