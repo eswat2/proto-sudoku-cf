@@ -88,7 +88,7 @@
         <dt>store</dt><dd>State in memory. Holds the 81 cells, the picked cell and its peers (row, column, box), and the legal digits for it. Decodes <code>ref</code> once, so Check compares every entry locally, with no second request.</dd>
         <dt>localStorage</dt><dd>Survives a reload. The puzzle, the picked cell, and every entry, saved as you make it, so a reload keeps the board as you left it.</dd>
       </dl>
-      <p class="why">The whole game is inline in <code>index.html</code>, with no framework, no dependencies and no build step: <b>about 7 KB compressed</b>. A cold load of the live page is about 9 KB, favicon and headers included. It replaced the Stencil component <code>proto-sudoku-wc</code>, which took about 48 KB in seven requests, mostly from jsDelivr, and it keeps that component's look, behaviour and saved-game keys. A short hash of the page's code is in its <code>&lt;meta name="build"&gt;</code> and on the <a href="/about">About</a> page, to tell which version is running.</p>
+      <p class="why">The whole game is inline in <code>index.html</code>, with no framework, no dependencies and no build step: <b>about 7 KB compressed</b>. It replaced the Stencil component <code>proto-sudoku-wc</code>, which took about 40 KB, nearly all of it from jsDelivr, and it keeps that component's look, behaviour and saved-game keys. A short hash of the page's code is in its <code>&lt;meta name="build"&gt;</code> and on the <a href="/about">About</a> page, to tell which version is running.</p>
     </article>
 
     <article class="card layer">
